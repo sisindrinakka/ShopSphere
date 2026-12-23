@@ -1,0 +1,152 @@
+
+.categoriesPage {
+  width: 100%;
+  min-height: 65vh;
+  padding: 20px 0 40px;
+}
+
+.pageHeader {
+  margin-bottom: 35px;
+  text-align: center;
+}
+
+.eyebrow {
+  display: inline-block;
+  margin-bottom: 12px;
+  color: #0866e8;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.pageHeader h1 {
+  margin: 0 0 12px;
+  color: #071426;
+  font-size: 32px;
+  font-weight: 700;
+}
+
+.pageHeader p {
+  max-width: 600px;
+  margin: 0 auto;
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.categoryGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.categoryCard {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  min-width: 0;
+  padding: 25px;
+  background: #ffffff;
+  border: 1px solid #d8e0e9;
+  border-radius: 14px;
+  box-shadow: 0 4px 15px rgba(16, 28, 44, 0.05);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.categoryCard:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 10px 25px rgba(16, 28, 44, 0.1);
+}
+
+.categoryIcon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 75px;
+  height: 75px;
+  border-radius: 14px;
+  color: #0866e8;
+}
+
+.categoryContent {
+  flex: 1;
+  min-width: 0;
+}
+
+.categoryContent h2 {
+  margin: 2px 0 9px;
+  color: #071426;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.categoryContent p {
+  min-height: 48px;
+  margin: 0 0 16px;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.categoryContent button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: #0866e8;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: gap 0.2s ease;
+}
+
+.categoryContent button:hover {
+  gap: 13px;
+}
+
+@media (max-width: 1100px) {
+  .categoryGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 650px) {
+  .categoriesPage {
+    padding-top: 10px;
+  }
+
+  .pageHeader {
+    margin-bottom: 25px;
+  }
+
+  .pageHeader h1 {
+    font-size: 25px;
+  }
+
+  .pageHeader p {
+    font-size: 13px;
+  }
+
+  .categoryGrid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .categoryCard {
+    gap: 15px;
+    padding: 20px;
+  }
+
+  .categoryIcon {
+    width: 62px;
+    height: 62px;
+  }
+
+  .categoryIcon svg {
+    width: 32px;
+    height: 32px;
+  }
+}

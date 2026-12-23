@@ -1,0 +1,425 @@
+
+.checkoutPage {
+  width: 100%;
+  padding: 15px 0 40px;
+}
+
+.pageHeader {
+  margin-bottom: 28px;
+}
+
+.eyebrow {
+  color: #0866e8;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.pageHeader h1 {
+  margin: 8px 0;
+  color: #071426;
+  font-size: 30px;
+}
+
+.pageHeader p {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.checkoutLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 350px;
+  align-items: start;
+  gap: 24px;
+}
+
+.checkoutMain {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.sectionCard,
+.orderSummary {
+  padding: 24px;
+  background: #ffffff;
+  border: 1px solid #d8e0e9;
+  border-radius: 13px;
+}
+
+.sectionHeader,
+.sectionTitle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sectionHeader {
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.sectionTitle {
+  color: #0866e8;
+}
+
+.sectionTitle h2 {
+  margin: 0;
+  color: #071426;
+  font-size: 18px;
+}
+
+.addAddressButton {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 12px;
+  background: #e8f1ff;
+  border: none;
+  border-radius: 7px;
+  color: #0866e8;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.addressGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.addressCard,
+.selectedAddress {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 17px;
+  border: 1px solid #d8e0e9;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.selectedAddress {
+  background: #f0f6ff;
+  border: 2px solid #0866e8;
+  padding: 16px;
+}
+
+.addressCard input,
+.selectedAddress input,
+.paymentCard input,
+.selectedPayment input {
+  margin-top: 3px;
+  accent-color: #0866e8;
+}
+
+.addressContent {
+  flex: 1;
+  min-width: 0;
+}
+
+.addressTop {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-bottom: 9px;
+}
+
+.addressTop strong {
+  color: #071426;
+  font-size: 13px;
+}
+
+.addressTop span {
+  padding: 4px 7px;
+  background: #e8edf3;
+  border-radius: 4px;
+  color: #64748b;
+  font-size: 10px;
+}
+
+.addressContent p {
+  margin: 5px 0;
+  color: #64748b;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.editAddress {
+  padding: 6px;
+  background: #e8f1ff;
+  border: none;
+  border-radius: 6px;
+  color: #0866e8;
+  cursor: pointer;
+}
+
+.addressForm {
+  margin-top: 22px;
+  padding: 20px;
+  background: #f8fafc;
+  border: 1px solid #d8e0e9;
+  border-radius: 10px;
+}
+
+.addressForm h3 {
+  margin: 0 0 17px;
+  color: #071426;
+  font-size: 16px;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.formGrid input,
+.formGrid select {
+  width: 100%;
+  min-width: 0;
+  height: 43px;
+  padding: 0 12px;
+  background: #ffffff;
+  border: 1px solid #d8e0e9;
+  border-radius: 7px;
+  outline: none;
+  color: #071426;
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.formGrid input:focus,
+.formGrid select:focus {
+  border-color: #0866e8;
+}
+
+.formActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 17px;
+}
+
+.formActions button {
+  padding: 10px 15px;
+  border: none;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.formActions button:first-child {
+  background: #e8edf3;
+  color: #071426;
+}
+
+.formActions button:last-child {
+  background: #0866e8;
+  color: #ffffff;
+}
+
+.paymentOptions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.paymentCard,
+.selectedPayment {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 16px;
+  border: 1px solid #d8e0e9;
+  border-radius: 9px;
+  color: #0866e8;
+  cursor: pointer;
+}
+
+.selectedPayment {
+  background: #f0f6ff;
+  border: 2px solid #0866e8;
+  padding: 15px;
+}
+
+.paymentCard strong,
+.selectedPayment strong {
+  color: #071426;
+  font-size: 13px;
+}
+
+.paymentCard p,
+.selectedPayment p {
+  margin: 5px 0 0;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.orderSummary {
+  position: sticky;
+  top: 20px;
+}
+
+.orderSummary h2 {
+  margin: 0 0 20px;
+  color: #071426;
+  font-size: 18px;
+}
+
+.summaryProducts {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.summaryProduct {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+}
+
+.productEmoji {
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #e8edf3;
+  border-radius: 7px;
+  font-size: 22px;
+}
+
+.summaryProductInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.summaryProductInfo strong {
+  color: #071426;
+  font-size: 11px;
+}
+
+.summaryProductInfo span {
+  color: #64748b;
+  font-size: 10px;
+}
+
+.summaryProduct > strong {
+  color: #071426;
+  font-size: 11px;
+}
+
+.summaryDivider {
+  height: 1px;
+  margin: 20px 0;
+  background: #e2e8f0;
+}
+
+.summaryRow,
+.totalRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 15px;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.summaryRow strong {
+  color: #071426;
+}
+
+.totalRow {
+  color: #071426;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.totalRow strong {
+  font-size: 20px;
+}
+
+.placeOrderButton {
+  width: 100%;
+  min-height: 47px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin-top: 18px;
+  background: #0866e8;
+  border: none;
+  border-radius: 8px;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.placeOrderButton:hover {
+  background: #0754bd;
+}
+
+.secureNote {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 17px;
+  color: #64748b;
+  font-size: 10px;
+}
+
+.secureNote svg {
+  color: #16a34a;
+}
+
+.errorMessage {
+  margin: 12px 0;
+  color: #dc2626;
+  font-size: 12px;
+}
+
+@media (max-width: 1050px) {
+  .checkoutLayout {
+    grid-template-columns: 1fr;
+  }
+
+  .orderSummary {
+    position: static;
+  }
+}
+
+@media (max-width: 650px) {
+  .pageHeader h1 {
+    font-size: 25px;
+  }
+
+  .sectionCard,
+  .orderSummary {
+    padding: 17px;
+  }
+
+  .sectionHeader {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .addressGrid,
+  .formGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .addAddressButton {
+    align-self: flex-start;
+  }
+}

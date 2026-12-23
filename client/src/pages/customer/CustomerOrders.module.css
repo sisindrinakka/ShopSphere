@@ -1,0 +1,272 @@
+
+.ordersPage {
+  width: 100%;
+  padding: 10px 0 40px;
+}
+
+.pageHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.pageHeader h1 {
+  color: #101c2c;
+  font-size: 27px;
+  margin-bottom: 7px;
+}
+
+.pageHeader p {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.orderCount {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 15px;
+  color: #0866e8;
+  background: #dbeafe;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.filterSection {
+  padding: 20px;
+  margin-bottom: 22px;
+  background: #ffffff;
+  border: 1px solid #d8e0e9;
+  border-radius: 12px;
+}
+
+.searchBox {
+  height: 45px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 13px;
+  border: 1px solid #d8e0e9;
+  border-radius: 8px;
+  color: #64748b;
+}
+
+.searchBox input {
+  width: 100%;
+  height: 100%;
+  border: none;
+  outline: none;
+  color: #101c2c;
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.statusFilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 17px;
+}
+
+.statusFilters button {
+  padding: 8px 14px;
+  color: #64748b;
+  background: #f1f5f9;
+  border: 1px solid transparent;
+  border-radius: 20px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12px;
+  transition: 0.2s;
+}
+
+.statusFilters button:hover {
+  color: #0866e8;
+  border-color: #0866e8;
+}
+
+.statusFilters button.activeFilter {
+  color: #ffffff;
+  background: #0866e8;
+}
+
+.ordersList {
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+}
+
+.orderCard {
+  padding: 22px;
+  background: #ffffff;
+  border: 1px solid #d8e0e9;
+  border-radius: 12px;
+  box-shadow: 0 4px 15px rgba(16, 28, 44, 0.04);
+}
+
+.orderHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 17px;
+  border-bottom: 1px solid #e8edf3;
+}
+
+.label {
+  display: block;
+  margin-bottom: 6px;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.orderHeader h3 {
+  color: #101c2c;
+  font-size: 16px;
+}
+
+.status {
+  padding: 7px 12px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.pending {
+  color: #92400e;
+  background: #fef3c7;
+}
+
+.processing {
+  color: #1d4ed8;
+  background: #dbeafe;
+}
+
+.shipped {
+  color: #6d28d9;
+  background: #ede9fe;
+}
+
+.delivered {
+  color: #15803d;
+  background: #dcfce7;
+}
+
+.cancelled {
+  color: #b91c1c;
+  background: #fee2e2;
+}
+
+.orderInformation {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 15px;
+  padding: 19px 0;
+}
+
+.orderInformation > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #0866e8;
+}
+
+.orderInformation strong {
+  color: #101c2c;
+  font-size: 13px;
+}
+
+.productNames {
+  padding-bottom: 17px;
+  border-bottom: 1px solid #e8edf3;
+}
+
+.productNames p {
+  color: #101c2c;
+  font-size: 13px;
+}
+
+.orderFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding-top: 16px;
+}
+
+.orderFooter > span {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.detailsButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #0866e8;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.detailsButton:hover {
+  color: #0754bd;
+}
+
+.emptyState {
+  min-height: 350px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  color: #64748b;
+  text-align: center;
+  background: #ffffff;
+  border: 1px solid #d8e0e9;
+  border-radius: 12px;
+}
+
+.emptyState h2 {
+  color: #101c2c;
+  font-size: 21px;
+}
+
+.emptyState p {
+  font-size: 13px;
+}
+
+.shopButton {
+  margin-top: 8px;
+  padding: 11px 20px;
+  color: #ffffff;
+  background: #0866e8;
+  border-radius: 8px;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@media (max-width: 650px) {
+  .pageHeader {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .orderInformation {
+    grid-template-columns: 1fr;
+    gap: 17px;
+  }
+
+  .orderFooter {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .orderCard {
+    padding: 17px;
+  }
+}

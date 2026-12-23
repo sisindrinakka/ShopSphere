@@ -1,0 +1,37 @@
+
+.app-header {
+  background-color: var(--color-navy);
+  color: var(--color-white);
+  padding: 24px 40px;
+}
+
+.app-header h1 {
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.app-header p {
+  color: var(--color-cyan);
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  margin-top: 4px;
+}
+
+.welcome-section {
+  min-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 24px;
+}
+
+.welcome-section h2 {
+  font-size: 32px;
+  margin-bottom: 12px;
+}
+
+.welcome-section p {
+  color: var(--color-text-secondary);
+}

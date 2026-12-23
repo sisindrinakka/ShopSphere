@@ -1,0 +1,436 @@
+
+.detailsPage {
+  width: 100%;
+  padding: 10px 0 40px;
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 22px;
+  color: #0866e8;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pageHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 22px;
+}
+
+.pageHeader h1 {
+  color: #101c2c;
+  font-size: 26px;
+  margin-bottom: 7px;
+}
+
+.pageHeader p {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.status {
+  padding: 8px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pending {
+  color: #92400e;
+  background: #fef3c7;
+}
+
+.processing {
+  color: #1d4ed8;
+  background: #dbeafe;
+}
+
+.shipped {
+  color: #6d28d9;
+  background: #ede9fe;
+}
+
+.delivered {
+  color: #15803d;
+  background: #dcfce7;
+}
+
+.cancelled {
+  color: #b91c1c;
+  background: #fee2e2;
+}
+
+.infoCard {
+  padding: 23px;
+  margin-bottom: 18px;
+  background: #ffffff;
+  border: 1px solid #d8e0e9;
+  border-radius: 12px;
+  box-shadow: 0 4px 15px rgba(16, 28, 44, 0.04);
+}
+
+.infoCard h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 20px;
+  color: #101c2c;
+  font-size: 17px;
+}
+
+.infoCard h2 svg {
+  color: #0866e8;
+}
+
+.orderMeta {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+}
+
+.orderMeta > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #0866e8;
+}
+
+.orderMeta span {
+  display: block;
+  margin-bottom: 5px;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.orderMeta strong {
+  color: #101c2c;
+  font-size: 13px;
+}
+
+.progressContainer {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  position: relative;
+  gap: 10px;
+}
+
+.progressStep {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+.progressIcon {
+  width: 43px;
+  height: 43px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f1f5f9;
+  border-radius: 50%;
+}
+
+.progressIcon.completed {
+  color: #ffffff;
+  background: #16a34a;
+}
+
+.activeLabel {
+  color: #15803d;
+  font-weight: 600;
+}
+
+.cancelledMessage {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 20px;
+  margin-bottom: 18px;
+  color: #b91c1c;
+  background: #fee2e2;
+  border-radius: 12px;
+}
+
+.cancelledMessage strong {
+  font-size: 14px;
+}
+
+.cancelledMessage p {
+  margin-top: 5px;
+  font-size: 12px;
+}
+
+.productList {
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+}
+
+.productItem {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #e8edf3;
+}
+
+.productItem:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.productImage {
+  width: 65px;
+  height: 65px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: #f1f5f9;
+  border-radius: 10px;
+  font-size: 28px;
+}
+
+.productInfo {
+  flex: 1;
+}
+
+.productInfo h3 {
+  margin-bottom: 6px;
+  color: #101c2c;
+  font-size: 14px;
+}
+
+.productInfo p,
+.productInfo span {
+  display: block;
+  margin-top: 4px;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.productItem > strong {
+  color: #0866e8;
+  font-size: 13px;
+}
+
+.twoColumn {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px;
+}
+
+.twoColumn .infoCard {
+  margin-bottom: 18px;
+}
+
+.twoColumn .infoCard h3 {
+  margin-bottom: 10px;
+  color: #101c2c;
+  font-size: 14px;
+}
+
+.twoColumn .infoCard > p {
+  margin-top: 7px;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.paymentLabel {
+  margin-bottom: 8px;
+}
+
+.demoNote {
+  margin-top: 13px;
+}
+
+.priceRow,
+.totalRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  color: #64748b;
+  font-size: 13px;
+  border-bottom: 1px solid #e8edf3;
+}
+
+.priceRow:last-of-type {
+  border-bottom: none;
+}
+
+.totalRow {
+  margin-top: 10px;
+  padding-top: 17px;
+  color: #101c2c;
+  font-size: 15px;
+  border-top: 1px solid #d8e0e9;
+  border-bottom: none;
+}
+
+.totalRow strong:last-child {
+  color: #0866e8;
+  font-size: 19px;
+}
+
+.cancelSection {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 5px;
+}
+
+.cancelButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 17px;
+  color: #dc2626;
+  background: #ffffff;
+  border: 1px solid #dc2626;
+  border-radius: 8px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.cancelButton:hover {
+  background: #fee2e2;
+}
+
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(16, 28, 44, 0.55);
+}
+
+.confirmModal {
+  width: 100%;
+  max-width: 400px;
+  padding: 28px;
+  background: #ffffff;
+  border-radius: 14px;
+  text-align: center;
+}
+
+.confirmModal > svg {
+  color: #dc2626;
+}
+
+.confirmModal h2 {
+  margin: 15px 0 9px;
+  color: #101c2c;
+  font-size: 20px;
+}
+
+.confirmModal p {
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.modalButtons {
+  display: flex;
+  gap: 10px;
+  margin-top: 23px;
+}
+
+.modalButtons button {
+  flex: 1;
+  min-height: 42px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.keepButton {
+  color: #101c2c;
+  background: #f1f5f9;
+  border: none;
+}
+
+.confirmCancelButton {
+  color: #ffffff;
+  background: #dc2626;
+  border: none;
+}
+
+.notFound {
+  min-height: 60vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  color: #64748b;
+  text-align: center;
+}
+
+.notFound h2 {
+  color: #101c2c;
+}
+
+.notFound p {
+  font-size: 13px;
+}
+
+.backButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 11px 17px;
+  color: #ffffff;
+  background: #0866e8;
+  border-radius: 8px;
+  text-decoration: none;
+  font-size: 13px;
+}
+
+@media (max-width: 650px) {
+  .pageHeader {
+    align-items: flex-start;
+  }
+
+  .orderMeta,
+  .twoColumn {
+    grid-template-columns: 1fr;
+  }
+
+  .progressStep {
+    font-size: 9px;
+  }
+
+  .progressIcon {
+    width: 35px;
+    height: 35px;
+  }
+
+  .infoCard {
+    padding: 17px;
+  }
+
+  .productImage {
+    width: 50px;
+    height: 50px;
+  }
+}

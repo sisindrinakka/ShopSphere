@@ -1,0 +1,360 @@
+
+.addressPage {
+  width: 100%;
+  padding: 10px 0 40px;
+}
+
+.pageHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.pageHeader h1 {
+  color: #101c2c;
+  font-size: 27px;
+  margin-bottom: 7px;
+}
+
+.pageHeader p {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.addButton,
+.saveButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 43px;
+  padding: 11px 16px;
+  color: #ffffff;
+  background: #0866e8;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.addButton:hover,
+.saveButton:hover {
+  background: #0754bd;
+}
+
+.message {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 15px;
+  margin-bottom: 20px;
+  color: #15803d;
+  background: #dcfce7;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.message button {
+  display: flex;
+  color: #15803d;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.addressGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px;
+}
+
+.addressCard {
+  padding: 22px;
+  background: #ffffff;
+  border: 1px solid #d8e0e9;
+  border-radius: 12px;
+  box-shadow: 0 4px 15px rgba(16, 28, 44, 0.04);
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 17px;
+  border-bottom: 1px solid #e8edf3;
+}
+
+.addressType {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #0866e8;
+}
+
+.addressType strong {
+  color: #101c2c;
+  font-size: 14px;
+}
+
+.defaultBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  color: #15803d;
+  background: #dcfce7;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.addressDetails {
+  padding: 18px 0;
+}
+
+.addressDetails h3 {
+  margin-bottom: 10px;
+  color: #101c2c;
+  font-size: 14px;
+}
+
+.addressDetails p {
+  margin-top: 7px;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.cardActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 15px;
+  border-top: 1px solid #e8edf3;
+}
+
+.cardActions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  color: #0866e8;
+  background: #eff6ff;
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.cardActions button.deleteAction {
+  color: #dc2626;
+  background: #fee2e2;
+}
+
+.cardActions button.defaultAction {
+  color: #15803d;
+  background: #dcfce7;
+}
+
+.emptyState {
+  min-height: 350px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  color: #64748b;
+  text-align: center;
+  background: #ffffff;
+  border: 1px solid #d8e0e9;
+  border-radius: 12px;
+}
+
+.emptyState h2 {
+  color: #101c2c;
+  font-size: 20px;
+}
+
+.emptyState p {
+  font-size: 13px;
+}
+
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(16, 28, 44, 0.55);
+}
+
+.formModal,
+.confirmModal {
+  width: 100%;
+  max-width: 600px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 25px;
+  background: #ffffff;
+  border-radius: 14px;
+}
+
+.modalHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 22px;
+}
+
+.modalHeader h2,
+.confirmModal h2 {
+  color: #101c2c;
+  font-size: 19px;
+}
+
+.modalHeader button {
+  display: flex;
+  padding: 5px;
+  color: #64748b;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 17px;
+}
+
+.formGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.formGroup label {
+  color: #334155;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.formGroup input,
+.formGroup select {
+  width: 100%;
+  height: 43px;
+  padding: 0 11px;
+  color: #101c2c;
+  background: #ffffff;
+  border: 1px solid #d8e0e9;
+  border-radius: 8px;
+  outline: none;
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.formGroup input:focus,
+.formGroup select:focus {
+  border-color: #0866e8;
+}
+
+.defaultCheckbox {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 20px;
+  color: #475569;
+  font-size: 12px;
+}
+
+.defaultCheckbox input {
+  accent-color: #0866e8;
+}
+
+.modalActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.cancelButton,
+.deleteButton {
+  min-height: 42px;
+  padding: 10px 15px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.cancelButton {
+  color: #475569;
+  background: #f1f5f9;
+}
+
+.deleteButton {
+  color: #ffffff;
+  background: #dc2626;
+}
+
+.confirmModal {
+  max-width: 400px;
+  text-align: center;
+}
+
+.confirmModal > svg {
+  margin-bottom: 12px;
+  color: #dc2626;
+}
+
+.confirmModal p {
+  margin-top: 10px;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.confirmModal .modalActions {
+  justify-content: center;
+}
+
+@media (max-width: 700px) {
+  .pageHeader {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .addressGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .formGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .formModal,
+  .confirmModal {
+    padding: 19px;
+  }
+
+  .modalActions {
+    flex-direction: column;
+  }
+
+  .modalActions button {
+    width: 100%;
+  }
+}

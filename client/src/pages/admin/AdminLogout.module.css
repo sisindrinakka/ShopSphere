@@ -1,0 +1,119 @@
+
+.logoutPage {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: #e8edf3;
+}
+
+.logoutCard {
+  width: 100%;
+  max-width: 480px;
+  padding: 38px 30px;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 15px;
+  text-align: center;
+  box-shadow: 0 8px 30px rgba(7, 20, 38, 0.06);
+}
+
+.logoutIcon {
+  width: 75px;
+  height: 75px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 20px;
+  border-radius: 50%;
+  background: #fff0e5;
+  color: #ea580c;
+}
+
+.logoutCard h1 {
+  font-size: 24px;
+  margin: 0 0 12px;
+  color: #071426;
+}
+
+.logoutCard > p {
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.7;
+  margin: 0;
+}
+
+.warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px;
+  margin: 24px 0;
+  border-radius: 9px;
+  background: #fff8eb;
+  color: #b45309;
+  text-align: left;
+}
+
+.warning svg {
+  flex-shrink: 0;
+}
+
+.warning span {
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.cancelButton,
+.logoutButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 17px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cancelButton {
+  background: white;
+  color: #475569;
+  border: 1px solid #dbe3ed;
+}
+
+.logoutButton {
+  background: #dc2626;
+  color: white;
+  border: none;
+}
+
+.logoutButton:hover {
+  background: #b91c1c;
+}
+
+@media (max-width: 500px) {
+  .logoutCard {
+    padding: 30px 19px;
+  }
+
+  .logoutCard h1 {
+    font-size: 21px;
+  }
+
+  .actions {
+    flex-direction: column-reverse;
+  }
+
+  .actions button {
+    width: 100%;
+  }
+}

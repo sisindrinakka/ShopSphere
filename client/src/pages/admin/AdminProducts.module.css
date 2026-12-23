@@ -1,0 +1,309 @@
+
+.page {
+  width: 100%;
+}
+
+.heading {
+  margin-bottom: 25px;
+}
+
+.heading h1 {
+  color: #071426;
+  font-size: 28px;
+  margin-bottom: 7px;
+}
+
+.heading p {
+  color: #64748b;
+  font-size: 14px;
+}
+
+.summaryGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 25px;
+}
+
+.summaryCard {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 21px;
+  background: #ffffff;
+  border-radius: 12px;
+  color: #0866e8;
+  box-shadow: 0 3px 14px rgba(7, 20, 38, 0.05);
+}
+
+.summaryCard p {
+  color: #64748b;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.summaryCard h2 {
+  color: #071426;
+  font-size: 23px;
+}
+
+.content {
+  padding: 22px;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 3px 14px rgba(7, 20, 38, 0.05);
+}
+
+.toolbar {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.searchBox {
+  flex: 1;
+  min-width: 180px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 13px;
+  border: 1px solid #dbe3ed;
+  border-radius: 8px;
+  color: #64748b;
+}
+
+.searchBox input {
+  width: 100%;
+  height: 42px;
+  border: none;
+  outline: none;
+  color: #071426;
+  background: transparent;
+}
+
+.toolbar select {
+  min-width: 145px;
+  padding: 0 12px;
+  border: 1px solid #dbe3ed;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #334155;
+  outline: none;
+}
+
+.tableWrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.tableWrapper table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+
+.tableWrapper th,
+.tableWrapper td {
+  padding: 14px 12px;
+  text-align: left;
+  border-bottom: 1px solid #e8edf3;
+  font-size: 13px;
+}
+
+.tableWrapper th {
+  color: #64748b;
+  font-weight: 600;
+  background: #f8fafc;
+}
+
+.tableWrapper td {
+  color: #334155;
+}
+
+.productName {
+  color: #071426;
+}
+
+.status {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.active {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.inactive {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.outOfStock {
+  color: #dc2626;
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  gap: 7px;
+}
+
+.actions button {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.viewButton {
+  background: #dbeafe;
+  color: #0866e8;
+}
+
+.deactivateButton,
+.deleteButton {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.activateButton {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.empty {
+  padding: 35px !important;
+  text-align: center !important;
+  color: #64748b !important;
+}
+
+.resultCount {
+  margin-top: 17px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(7, 20, 38, 0.55);
+}
+
+.modal {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  padding: 28px;
+  background: #ffffff;
+  border-radius: 14px;
+  text-align: center;
+}
+
+.closeButton {
+  position: absolute;
+  top: 12px;
+  right: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.modalIcon {
+  width: 62px;
+  height: 62px;
+  margin: 0 auto 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #dbeafe;
+  color: #0866e8;
+  border-radius: 50%;
+}
+
+.modal h2 {
+  color: #071426;
+  font-size: 21px;
+}
+
+.modalSubtitle {
+  margin-top: 5px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.details {
+  margin-top: 20px;
+  text-align: left;
+}
+
+.details div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid #e8edf3;
+  font-size: 13px;
+}
+
+.details span {
+  color: #64748b;
+}
+
+.details strong {
+  color: #071426;
+  text-align: right;
+}
+
+.modalAction {
+  width: 100%;
+  margin-top: 22px;
+  padding: 12px;
+  border: none;
+  border-radius: 8px;
+  background: #0866e8;
+  color: #ffffff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (max-width: 850px) {
+  .toolbar {
+    flex-wrap: wrap;
+  }
+
+  .searchBox {
+    flex-basis: 100%;
+  }
+
+  .toolbar select {
+    flex: 1;
+    min-height: 42px;
+  }
+}
+
+@media (max-width: 550px) {
+  .summaryGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .content {
+    padding: 14px;
+  }
+}

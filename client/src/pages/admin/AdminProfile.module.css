@@ -1,0 +1,264 @@
+
+.profilePage {
+  min-height: 100vh;
+  padding: 28px;
+  background: #e8edf3;
+  color: #071426;
+}
+
+.pageHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+.pageHeader h1 {
+  font-size: 27px;
+  margin: 0 0 7px;
+}
+
+.pageHeader p {
+  color: #64748b;
+  font-size: 14px;
+  margin: 0;
+}
+
+.editButton,
+.saveButton,
+.cancelButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 17px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.editButton,
+.saveButton {
+  border: none;
+  background: #0866e8;
+  color: white;
+}
+
+.editButton:hover,
+.saveButton:hover {
+  background: #0755c2;
+}
+
+.profileCard {
+  max-width: 950px;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 13px;
+  overflow: hidden;
+}
+
+.profileBanner {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 35px;
+  background: #f1f6ff;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.avatar {
+  width: 85px;
+  height: 85px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #0866e8;
+  color: white;
+}
+
+.profileHeading h2 {
+  font-size: 21px;
+  margin: 0 0 9px;
+}
+
+.profileHeading span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #0866e8;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.profileForm {
+  padding: 30px 35px;
+}
+
+.sectionHeading {
+  margin-bottom: 24px;
+}
+
+.sectionHeading h3 {
+  font-size: 18px;
+  margin: 0 0 7px;
+}
+
+.sectionHeading p {
+  color: #94a3b8;
+  font-size: 13px;
+  margin: 0;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 22px;
+}
+
+.formGroup label {
+  display: block;
+  margin-bottom: 9px;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.inputWrapper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  border: 1px solid #dbe3ed;
+  border-radius: 8px;
+  color: #94a3b8;
+  background: white;
+}
+
+.inputWrapper:focus-within {
+  border-color: #0866e8;
+}
+
+.inputWrapper input {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #071426;
+  font-size: 13px;
+}
+
+.inputWrapper input:disabled {
+  color: #475569;
+  cursor: not-allowed;
+}
+
+.inputWrapper:has(input:disabled) {
+  background: #f8fafc;
+}
+
+.accountInfo {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+  padding: 22px 0;
+  margin-top: 25px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.accountInfo div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.accountInfo span {
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.accountInfo strong {
+  font-size: 13px;
+}
+
+.activeStatus {
+  color: #16a34a;
+}
+
+.formActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.cancelButton {
+  background: white;
+  color: #475569;
+  border: 1px solid #dbe3ed;
+}
+
+.cancelButton:hover {
+  background: #f1f5f9;
+}
+
+.successMessage {
+  max-width: 950px;
+  padding: 13px 16px;
+  margin-bottom: 18px;
+  border-radius: 8px;
+  background: #e8f8ee;
+  color: #15803d;
+  font-size: 13px;
+}
+
+@media (max-width: 650px) {
+  .profilePage {
+    padding: 16px;
+  }
+
+  .pageHeader {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .pageHeader h1 {
+    font-size: 23px;
+  }
+
+  .profileBanner {
+    padding: 23px 18px;
+    gap: 14px;
+  }
+
+  .avatar {
+    width: 65px;
+    height: 65px;
+  }
+
+  .profileHeading h2 {
+    font-size: 17px;
+  }
+
+  .profileForm {
+    padding: 23px 18px;
+  }
+
+  .formGrid,
+  .accountInfo {
+    grid-template-columns: 1fr;
+  }
+
+  .formActions {
+    flex-direction: column-reverse;
+  }
+
+  .formActions button {
+    width: 100%;
+  }
+}

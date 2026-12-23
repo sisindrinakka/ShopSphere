@@ -1,0 +1,277 @@
+
+.confirmationPage {
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 20px 0 40px;
+}
+
+.successSection {
+  text-align: center;
+  padding: 35px 20px;
+}
+
+.successIcon {
+  width: 90px;
+  height: 90px;
+  margin: 0 auto 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #16a34a;
+  background: #dcfce7;
+  border-radius: 50%;
+}
+
+.successSection h1 {
+  color: #101c2c;
+  font-size: 30px;
+  margin-bottom: 12px;
+}
+
+.successSection p {
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.demoLabel {
+  display: inline-block;
+  margin-top: 15px;
+  padding: 7px 14px;
+  color: #0866e8;
+  background: #dbeafe;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.orderContent {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.infoCard,
+.totalCard {
+  padding: 24px;
+  background: #ffffff;
+  border: 1px solid #d8e0e9;
+  border-radius: 12px;
+  box-shadow: 0 4px 15px rgba(16, 28, 44, 0.04);
+}
+
+.infoCard h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+  color: #101c2c;
+  font-size: 18px;
+}
+
+.infoCard h2 svg {
+  color: #0866e8;
+}
+
+.addressDetails h3 {
+  margin-bottom: 10px;
+  color: #101c2c;
+  font-size: 15px;
+}
+
+.addressDetails p {
+  margin: 7px 0;
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.paymentDetails {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.paymentDetails strong {
+  color: #101c2c;
+}
+
+.paymentNote {
+  margin-top: 15px;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.productList {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.productItem {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid #e8edf3;
+}
+
+.productItem:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.productImage {
+  width: 65px;
+  height: 65px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f1f5f9;
+  border-radius: 10px;
+  font-size: 28px;
+}
+
+.productInfo {
+  flex: 1;
+}
+
+.productInfo h3 {
+  color: #101c2c;
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+
+.productInfo p {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.productItem > strong {
+  color: #0866e8;
+  font-size: 14px;
+}
+
+.totalCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+}
+
+.totalCard span {
+  color: #64748b;
+  font-size: 15px;
+}
+
+.totalCard h2 {
+  color: #0866e8;
+  font-size: 25px;
+}
+
+.actionButtons {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  margin-top: 28px;
+}
+
+.primaryButton,
+.secondaryButton {
+  min-height: 46px;
+  padding: 12px 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border-radius: 9px;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+  transition: 0.2s;
+}
+
+.primaryButton {
+  color: #ffffff;
+  background: #0866e8;
+}
+
+.primaryButton:hover {
+  background: #0754bd;
+}
+
+.secondaryButton {
+  color: #0866e8;
+  background: #ffffff;
+  border: 1px solid #0866e8;
+}
+
+.secondaryButton:hover {
+  background: #eff6ff;
+}
+
+.emptyState {
+  min-height: 60vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  text-align: center;
+  color: #64748b;
+}
+
+.emptyState h2 {
+  color: #101c2c;
+}
+
+.emptyState p {
+  font-size: 14px;
+}
+
+@media (max-width: 600px) {
+  .confirmationPage {
+    padding-top: 5px;
+  }
+
+  .successSection {
+    padding: 25px 10px;
+  }
+
+  .successSection h1 {
+    font-size: 23px;
+  }
+
+  .infoCard,
+  .totalCard {
+    padding: 18px;
+  }
+
+  .productItem {
+    gap: 10px;
+  }
+
+  .productImage {
+    width: 52px;
+    height: 52px;
+  }
+
+  .productItem > strong {
+    font-size: 12px;
+  }
+
+  .actionButtons {
+    flex-direction: column;
+  }
+
+  .primaryButton,
+  .secondaryButton {
+    width: 100%;
+  }
+}

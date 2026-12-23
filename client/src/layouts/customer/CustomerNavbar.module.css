@@ -1,0 +1,243 @@
+
+.header {
+  width: 100%;
+  background: #071426;
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.12);
+}
+
+.navbar {
+  max-width: 1500px;
+  min-height: 82px;
+  margin: 0 auto;
+  padding: 12px 30px;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+.logo {
+  flex-shrink: 0;
+}
+
+.logo img {
+  width: 155px;
+  height: auto;
+  object-fit: contain;
+  border-radius: 5px;
+}
+
+.searchForm {
+  flex: 1;
+  max-width: 350px;
+  height: 42px;
+  display: flex;
+  background: #ffffff;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.searchForm input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  padding: 0 13px;
+  color: #071426;
+  font-size: 13px;
+}
+
+.searchForm button {
+  width: 46px;
+  border: none;
+  background: #0866e8;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: 0.2s ease;
+}
+
+.searchForm button:hover {
+  background: #12b8f5;
+}
+
+.navLinks {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 20px;
+}
+
+.navLinks > a {
+  color: #e2e8f0;
+  font-size: 12px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  transition: 0.2s ease;
+}
+
+.navLinks > a:hover,
+.navLinks > a.activeLink {
+  color: #12b8f5;
+}
+
+.cartCount {
+  min-width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: #0866e8;
+  color: #ffffff;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.profileWrapper {
+  position: relative;
+}
+
+.profileButton {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #e2e8f0;
+  background: transparent;
+  border: none;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.profileButton:hover {
+  color: #12b8f5;
+}
+
+.profileDropdown {
+  position: absolute;
+  top: 35px;
+  right: 0;
+  width: 165px;
+  background: #ffffff;
+  border-radius: 9px;
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.15);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.profileDropdown a,
+.profileDropdown button {
+  padding: 11px;
+  color: #071426;
+  background: transparent;
+  border: none;
+  text-align: left;
+  font-size: 13px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.profileDropdown a:hover,
+.profileDropdown button:hover {
+  background: #eff6ff;
+  color: #0866e8;
+}
+
+.mobileMenuButton {
+  display: none;
+  background: transparent;
+  color: #ffffff;
+  border: none;
+}
+
+@media (max-width: 1200px) {
+  .navbar {
+    gap: 16px;
+    padding: 12px 20px;
+  }
+
+  .navLinks {
+    gap: 12px;
+  }
+
+  .navLinks > a,
+  .profileButton {
+    font-size: 11px;
+  }
+
+  .logo img {
+    width: 130px;
+  }
+}
+
+@media (max-width: 950px) {
+  .navbar {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .searchForm {
+    order: 3;
+    max-width: none;
+    flex-basis: 100%;
+  }
+
+  .mobileMenuButton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .navLinks {
+    display: none;
+    order: 4;
+    flex-basis: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 8px 0;
+  }
+
+  .navLinks.showMenu {
+    display: flex;
+  }
+
+  .navLinks > a,
+  .profileButton {
+    width: 100%;
+    padding: 13px 8px;
+    font-size: 14px;
+  }
+
+  .profileDropdown {
+    position: static;
+    width: 100%;
+    margin-top: 5px;
+  }
+}
+
+@media (max-width: 480px) {
+  .navbar {
+    padding: 12px 15px;
+  }
+
+  .logo img {
+    width: 120px;
+  }
+
+  .searchForm {
+    height: 40px;
+  }
+}

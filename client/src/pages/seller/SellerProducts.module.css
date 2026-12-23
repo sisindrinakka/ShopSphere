@@ -1,0 +1,289 @@
+
+.page {
+  width: 100%;
+  padding-bottom: 40px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.header h1 {
+  margin: 0 0 7px;
+  color: #101c2c;
+  font-size: 27px;
+}
+
+.header p {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.addButton {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 17px;
+  border-radius: 8px;
+  background: #0866e8;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 19px;
+  border: 1px solid #d8e0e9;
+  border-radius: 11px;
+  background: #ffffff;
+}
+
+.summary svg {
+  color: #0866e8;
+}
+
+.summary span {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.summary strong {
+  color: #101c2c;
+  font-size: 23px;
+}
+
+.productCard {
+  padding: 22px;
+  border: 1px solid #d8e0e9;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 3px 12px rgba(16, 28, 44, 0.04);
+}
+
+.filters {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.searchBox {
+  flex: 1;
+  min-width: 180px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 12px;
+  border: 1px solid #d8e0e9;
+  border-radius: 8px;
+  color: #94a3b8;
+}
+
+.searchBox input {
+  width: 100%;
+  padding: 11px 0;
+  border: none;
+  outline: none;
+  color: #101c2c;
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.filters select {
+  padding: 11px;
+  border: 1px solid #d8e0e9;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #334155;
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.resetButton {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 10px;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.tableWrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table th {
+  padding: 13px 12px;
+  background: #f1f6fc;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.table td {
+  padding: 14px 12px;
+  border-bottom: 1px solid #e8edf3;
+  color: #334155;
+  font-size: 12px;
+}
+
+.productName {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.productName strong {
+  color: #101c2c;
+  font-size: 12px;
+}
+
+.productIcon {
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: #e1edff;
+  color: #0866e8;
+}
+
+.inStock,
+.lowStock,
+.outOfStock {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.inStock {
+  color: #15803d;
+}
+
+.lowStock {
+  color: #d97706;
+}
+
+.outOfStock {
+  color: #dc2626;
+}
+
+.statusButton {
+  padding: 6px 11px;
+  border: none;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.active {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.inactive {
+  background: #e8edf3;
+  color: #64748b;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.editButton,
+.deleteButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.editButton {
+  background: #e1edff;
+  color: #0866e8;
+}
+
+.deleteButton {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.emptyState {
+  padding: 45px 15px;
+  color: #94a3b8;
+  text-align: center;
+}
+
+.emptyState h3 {
+  margin: 12px 0 7px;
+  color: #101c2c;
+  font-size: 17px;
+}
+
+.emptyState p {
+  margin: 0;
+  font-size: 13px;
+}
+
+@media (max-width: 850px) {
+  .filters {
+    flex-wrap: wrap;
+  }
+
+  .searchBox {
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 600px) {
+  .header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .summary {
+    grid-template-columns: 1fr;
+  }
+
+  .productCard {
+    padding: 14px;
+  }
+
+  .filters select {
+    flex: 1;
+  }
+}

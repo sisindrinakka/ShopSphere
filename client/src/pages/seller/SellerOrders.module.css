@@ -1,0 +1,263 @@
+
+.page {
+  width: 100%;
+}
+
+.header {
+  margin-bottom: 25px;
+}
+
+.header h1 {
+  color: #071426;
+  font-size: 28px;
+  margin-bottom: 8px;
+}
+
+.header p {
+  color: #64748b;
+  font-size: 14px;
+}
+
+.statsGrid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 16px;
+  margin-bottom: 25px;
+}
+
+.statCard {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  background: #ffffff;
+  padding: 20px 16px;
+  border-radius: 10px;
+  box-shadow: 0 3px 12px rgba(7, 20, 38, 0.05);
+}
+
+.statIcon {
+  width: 43px;
+  height: 43px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #dbeafe;
+  color: #0866e8;
+  border-radius: 9px;
+}
+
+.pendingIcon {
+  background: #fef3c7;
+  color: #d97706;
+}
+
+.processingIcon {
+  background: #ede9fe;
+  color: #7c3aed;
+}
+
+.shippedIcon {
+  background: #e0f2fe;
+  color: #0284c7;
+}
+
+.deliveredIcon {
+  background: #dcfce7;
+  color: #16a34a;
+}
+
+.statCard p {
+  color: #64748b;
+  font-size: 12px;
+  margin-bottom: 5px;
+}
+
+.statCard h2 {
+  color: #071426;
+  font-size: 22px;
+}
+
+.ordersSection {
+  background: #ffffff;
+  padding: 24px;
+  border-radius: 12px;
+  box-shadow: 0 3px 15px rgba(7, 20, 38, 0.05);
+}
+
+.sectionHeader {
+  margin-bottom: 20px;
+}
+
+.sectionHeader h2 {
+  color: #071426;
+  font-size: 19px;
+  margin-bottom: 6px;
+}
+
+.sectionHeader p {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.filters {
+  display: flex;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.searchBox {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 13px;
+  border: 1px solid #d5dce5;
+  border-radius: 7px;
+  color: #64748b;
+}
+
+.searchBox input {
+  width: 100%;
+  padding: 12px 0;
+  border: none;
+  outline: none;
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.filters select,
+.statusSelect {
+  padding: 11px 12px;
+  border: 1px solid #d5dce5;
+  border-radius: 7px;
+  outline: none;
+  background: #ffffff;
+  color: #334155;
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.tableWrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  min-width: 1050px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.table th {
+  padding: 14px 12px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.table td {
+  padding: 15px 12px;
+  border-bottom: 1px solid #edf0f4;
+  color: #475569;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.orderId {
+  color: #0866e8 !important;
+  font-weight: 600;
+}
+
+.amount {
+  color: #071426 !important;
+  font-weight: 600;
+}
+
+.status {
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.pending {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.processing {
+  background: #ede9fe;
+  color: #6d28d9;
+}
+
+.shipped {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.delivered {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.statusSelect {
+  max-width: 125px;
+  padding: 8px;
+}
+
+.viewButton {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #eff6ff;
+  color: #0866e8;
+  border-radius: 6px;
+  text-decoration: none;
+}
+
+.viewButton:hover {
+  background: #dbeafe;
+}
+
+.emptyMessage {
+  text-align: center;
+  padding: 35px !important;
+  color: #94a3b8 !important;
+}
+
+.resultCount {
+  margin-top: 18px;
+  color: #64748b;
+  font-size: 12px;
+}
+
+@media (max-width: 1100px) {
+  .statsGrid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 650px) {
+  .statsGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .filters {
+    flex-direction: column;
+  }
+
+  .ordersSection {
+    padding: 17px 12px;
+  }
+
+  .header h1 {
+    font-size: 23px;
+  }
+}

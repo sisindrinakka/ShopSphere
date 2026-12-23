@@ -1,0 +1,31 @@
+:root {
+  /* Brand Colors */
+  --color-navy: #101C2C;
+  --color-white: #FFFFFF;
+  --color-background: #E8EDF3;
+  --color-primary: #0866E8;
+  --color-cyan: #12B8F5;
+
+  /* Text Colors */
+  --color-text-primary: #101C2C;
+  --color-text-secondary: #64748B;
+  --color-border: #D8E0E9;
+
+  /* Status Colors */
+  --color-success: #16A34A;
+  --color-danger: #DC2626;
+  --color-warning: #F59E0B;
+
+  /* Typography */
+  --font-primary: 'Poppins', sans-serif;
+
+  /* Border Radius */
+  --radius-card: 12px;
+  --radius-form: 10px;
+  --radius-button: 10px;
+  --radius-modal: 14px;
+
+  /* Shadows */
+  --shadow-card: 0 4px 15px rgba(16, 28, 44, 0.06);
+  --shadow-modal: 0 10px 35px rgba(16, 28, 44, 0.15);
+}

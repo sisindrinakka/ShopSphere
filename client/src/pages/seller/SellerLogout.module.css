@@ -1,0 +1,95 @@
+
+.container {
+  min-height: 65vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 30px 15px;
+}
+
+.card {
+  width: 100%;
+  max-width: 480px;
+  padding: 40px 30px;
+  background: #ffffff;
+  border-radius: 16px;
+  text-align: center;
+  box-shadow: 0 5px 25px rgba(7, 20, 38, 0.08);
+}
+
+.icon {
+  width: 75px;
+  height: 75px;
+  margin: 0 auto 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #fff0f0;
+  color: #dc2626;
+}
+
+.card h1 {
+  margin-bottom: 12px;
+  color: #071426;
+  font-size: 25px;
+}
+
+.card p {
+  margin-bottom: 28px;
+  color: #64748b;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 18px;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cancelButton {
+  background: #e8edf3;
+  color: #071426;
+}
+
+.logoutButton {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.cancelButton:hover {
+  background: #d6dee8;
+}
+
+.logoutButton:hover {
+  background: #b91c1c;
+}
+
+@media (max-width: 480px) {
+  .card {
+    padding: 30px 20px;
+  }
+
+  .actions {
+    flex-direction: column;
+  }
+
+  .actions button {
+    width: 100%;
+  }
+}
+
