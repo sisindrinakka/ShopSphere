@@ -181,6 +181,29 @@
   background: #0754c4;
 }
 
+.submitButton:disabled {
+  background: #94a3b8;
+  cursor: not-allowed;
+}
+
+.errorMessage,
+.loadingState {
+  margin-bottom: 20px;
+  padding: 13px 15px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.errorMessage {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.loadingState {
+  background: #eff6ff;
+  color: #475569;
+}
+
 @media (max-width: 650px) {
   .formCard {
     padding: 20px;

@@ -1,6 +1,6 @@
 
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import {
   Clock,
   CheckCircle,
@@ -10,11 +10,64 @@ import {
   ArrowRight,
 } from 'lucide-react'
 
+import { getUserProfile } from '../../services/authService'
 import styles from './SellerRegistrationStatus.module.css'
 
 function SellerRegistrationStatus() {
-  // Demo status. Later we will connect this to the backend.
-  const [status] = useState('pending')
+  const {
+    data,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: ['profile'],
+    queryFn: getUserProfile,
+  })
+
+  const status = data?.user?.sellerStatus
+  const errorMessage =
+    error?.response?.data?.message ||
+    'Unable to load your seller registration status.'
+
+  if (isLoading) {
+    return (
+      <div className={styles.page}>
+        <div className={`${styles.card} ${styles.stateCard}`} aria-live="polite">
+          Loading seller registration status...
+        </div>
+      </div>
+    )
+  }
+
+  if (isError) {
+    return (
+      <div className={styles.page}>
+        <div
+          className={`${styles.card} ${styles.stateCard} ${styles.errorCard}`}
+          role="alert"
+        >
+          <p>{errorMessage}</p>
+          <button type="button" className={styles.primaryButton} onClick={() => refetch()}>
+            Try Again
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  if (!status || !['pending', 'approved', 'rejected'].includes(status)) {
+    return (
+      <div className={styles.page}>
+        <div className={`${styles.card} ${styles.stateCard}`} role="status">
+          <h1>Seller Status Unavailable</h1>
+          <p className={styles.description}>
+            Your seller registration status could not be determined.
+          </p>
+        </div>
+      </div>
+    )
+  }
 
   const statusDetails = {
     pending: {

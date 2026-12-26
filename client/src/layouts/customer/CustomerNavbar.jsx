@@ -1,6 +1,6 @@
 
 import { useState } from 'react'
-import { Link, NavLink } from 'react-router-dom'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import {
   Search,
@@ -21,6 +21,7 @@ import { getWishlist } from '../../services/wishlistService'
 import { getCart } from '../../services/cartService'
 
 function CustomerNavbar() {
+  const navigate = useNavigate()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const [searchValue, setSearchValue] = useState('')
@@ -45,8 +46,9 @@ function CustomerNavbar() {
     event.preventDefault()
 
     if (searchValue.trim()) {
-      // Product search navigation will be connected later.
-      console.log('Search:', searchValue)
+      navigate(
+        `/customer/products?search=${encodeURIComponent(searchValue.trim())}`,
+      )
     }
   }
 
@@ -184,15 +186,16 @@ function CustomerNavbar() {
                   My Profile
                 </Link>
 
-                <button
+                <Link
+                  to="/customer/logout"
                   onClick={() => {
                     setProfileOpen(false)
-                    alert('Logout confirmation will be added later.')
+                    closeMobileMenu()
                   }}
                 >
                   <LogOut size={16} />
                   Logout
-                </button>
+                </Link>
               </div>
             )}
           </div>

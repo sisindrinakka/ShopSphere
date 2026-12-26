@@ -1,95 +1,209 @@
 
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   MapPin,
   Plus,
   Pencil,
+  Trash2,
   CreditCard,
   Wallet,
   Truck,
   ShieldCheck,
-  ShoppingBag,
   CheckCircle,
+  ShoppingBag,
 } from 'lucide-react'
+
+import {
+  addAddress,
+  deleteAddress,
+  getAddresses,
+  updateAddress,
+} from '../../services/addressService'
+import { getCart } from '../../services/cartService'
+import { placeOrder } from '../../services/orderService'
 
 import styles from './CustomerCheckout.module.css'
 
-const initialAddresses = [
-  {
-    id: 1,
-    name: 'Customer Name',
-    phone: '9876543210',
-    address: 'House No. 12-3-45, Kukatpally',
-    city: 'Hyderabad',
-    state: 'Telangana',
-    pincode: '500072',
-    type: 'Home',
-  },
-  {
-    id: 2,
-    name: 'Customer Name',
-    phone: '9876543210',
-    address: 'Flat No. 204, Madhapur',
-    city: 'Hyderabad',
-    state: 'Telangana',
-    pincode: '500081',
-    type: 'Work',
-  },
-]
+const ADDRESS_QUERY_KEY = ['addresses']
+const CART_QUERY_KEY = ['cart']
+const ORDERS_QUERY_KEY = ['orders']
 
-const initialProducts = [
-  {
-    id: 1,
-    name: 'Samsung Galaxy S25',
-    price: 74999,
-    quantity: 1,
-    image: '📱',
-  },
-  {
-    id: 2,
-    name: 'Premium Running Shoes',
-    price: 2499,
-    quantity: 2,
-    image: '👟',
-  },
-]
+const emptyAddressForm = {
+  name: '',
+  phone: '',
+  address: '',
+  addressLine2: '',
+  city: '',
+  state: '',
+  pincode: '',
+  country: 'India',
+  type: 'Home',
+}
+
+const getApiErrorMessage = (requestError, fallback) =>
+  requestError.response?.data?.message ||
+  requestError.response?.data?.errors?.[0]?.msg ||
+  fallback
+
+const getAddressTypeLabel = (addressType) => {
+  if (addressType === 'office') return 'Work'
+  if (addressType === 'other') return 'Other'
+  return 'Home'
+}
 
 function CustomerCheckout() {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
 
-  const [addresses, setAddresses] = useState(initialAddresses)
-  const [selectedAddress, setSelectedAddress] = useState(1)
+  const {
+    data: addressResponse,
+    isLoading: isLoadingAddresses,
+    isError: hasAddressLoadError,
+    error: addressLoadError,
+    refetch: refetchAddresses,
+  } = useQuery({
+    queryKey: ADDRESS_QUERY_KEY,
+    queryFn: getAddresses,
+  })
+
+  const {
+    data: cartResponse,
+    isLoading: isLoadingCart,
+    isError: hasCartLoadError,
+    error: cartLoadError,
+    refetch: refetchCart,
+  } = useQuery({
+    queryKey: CART_QUERY_KEY,
+    queryFn: getCart,
+  })
+
+  const addresses = addressResponse?.data || []
+  const cart = cartResponse?.cart?.items || []
+  const [selectedAddressId, setSelectedAddressId] = useState(null)
   const [paymentMethod, setPaymentMethod] = useState('cod')
   const [showAddressForm, setShowAddressForm] = useState(false)
   const [editingAddressId, setEditingAddressId] = useState(null)
-
-  const [addressForm, setAddressForm] = useState({
-    name: '',
-    phone: '',
-    address: '',
-    city: '',
-    state: '',
-    pincode: '',
-    type: 'Home',
-  })
-
+  const [addressForm, setAddressForm] = useState(emptyAddressForm)
   const [error, setError] = useState('')
 
-  const products = initialProducts
+  const createAddressMutation = useMutation({
+    mutationFn: addAddress,
+    onSuccess: async (response) => {
+      setSelectedAddressId(response.data.addressId)
+      setShowAddressForm(false)
+      setError('')
+      await queryClient.invalidateQueries({ queryKey: ADDRESS_QUERY_KEY })
+    },
+    onError: (requestError) => {
+      setError(
+        getApiErrorMessage(requestError, 'Unable to save this address.'),
+      )
+    },
+  })
 
-  const subtotal = products.reduce(
+  const updateAddressMutation = useMutation({
+    mutationFn: ({ addressId, addressData }) =>
+      updateAddress(addressId, addressData),
+    onSuccess: async () => {
+      setShowAddressForm(false)
+      setError('')
+      await queryClient.invalidateQueries({ queryKey: ADDRESS_QUERY_KEY })
+    },
+    onError: (requestError) => {
+      setError(
+        getApiErrorMessage(requestError, 'Unable to update this address.'),
+      )
+    },
+  })
+
+  const deleteAddressMutation = useMutation({
+    mutationFn: deleteAddress,
+    onSuccess: async (_response, deletedAddressId) => {
+      const cachedAddresses =
+        queryClient.getQueryData(ADDRESS_QUERY_KEY)?.data || []
+      const remainingAddresses = cachedAddresses.filter(
+        (address) => String(address.address_id) !== String(deletedAddressId),
+      )
+      const nextAddress =
+        remainingAddresses.find((address) => address.is_default) ||
+        remainingAddresses[0]
+
+      setSelectedAddressId(nextAddress?.address_id ?? null)
+      setError('')
+      await queryClient.invalidateQueries({ queryKey: ADDRESS_QUERY_KEY })
+    },
+    onError: (requestError) => {
+      setError(
+        getApiErrorMessage(requestError, 'Unable to delete this address.'),
+      )
+    },
+  })
+
+  const subtotal = Number(cart.reduce(
     (total, product) =>
-      total + product.price * product.quantity,
-    0
-  )
+      total + Number(product.price) * Number(product.quantity),
+    0,
+  ).toFixed(2))
+  const total = subtotal
 
-  const deliveryCharge = subtotal >= 1000 ? 0 : 50
-  const total = subtotal + deliveryCharge
+  const selectedAddressDetails =
+    addresses.find(
+      (address) =>
+        String(address.address_id) === String(selectedAddressId),
+    ) ||
+    addresses.find((address) => address.is_default) ||
+    addresses[0]
 
-  const selectedAddressDetails = addresses.find(
-    (address) => address.id === selectedAddress
-  )
+  const isSavingAddress =
+    createAddressMutation.isPending || updateAddressMutation.isPending
+
+  const placeOrderMutation = useMutation({
+    mutationFn: ({ addressId }) => placeOrder(addressId),
+    onSuccess: async (orderResponse, orderDetails) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: CART_QUERY_KEY }),
+        queryClient.invalidateQueries({ queryKey: ORDERS_QUERY_KEY }),
+      ])
+
+      navigate('/customer/order-confirmation', {
+        state: {
+          orderId: orderResponse.data.orderId,
+          totalAmount: orderResponse.data.totalAmount,
+          address: {
+            fullName: orderDetails.address.recipient_name,
+            phone: orderDetails.address.phone,
+            address: [
+              orderDetails.address.address_line1,
+              orderDetails.address.address_line2,
+            ]
+              .filter(Boolean)
+              .join(', '),
+            city: orderDetails.address.city,
+            state: orderDetails.address.state,
+            pincode: orderDetails.address.postal_code,
+            country: orderDetails.address.country,
+          },
+          products: orderDetails.cartItems.map((product) => ({
+            id: product.product_id,
+            name: product.product_name,
+            price: Number(product.price),
+            quantity: Number(product.quantity),
+            image_url: product.image_url,
+          })),
+        },
+      })
+    },
+    onError: (requestError) => {
+      setError(
+        getApiErrorMessage(
+          requestError,
+          'Unable to place your order. Please try again.',
+        ),
+      )
+    },
+  })
 
   const handleAddressChange = (event) => {
     const { name, value } = event.target
@@ -102,29 +216,25 @@ function CustomerCheckout() {
 
   const openAddAddress = () => {
     setEditingAddressId(null)
-    setAddressForm({
-      name: '',
-      phone: '',
-      address: '',
-      city: '',
-      state: '',
-      pincode: '',
-      type: 'Home',
-    })
+    setAddressForm(emptyAddressForm)
+    setError('')
     setShowAddressForm(true)
   }
 
   const openEditAddress = (address) => {
-    setEditingAddressId(address.id)
+    setEditingAddressId(address.address_id)
     setAddressForm({
-      name: address.name,
+      name: address.recipient_name,
       phone: address.phone,
-      address: address.address,
+      address: address.address_line1,
+      addressLine2: address.address_line2 || '',
       city: address.city,
       state: address.state,
-      pincode: address.pincode,
-      type: address.type,
+      pincode: String(address.postal_code),
+      country: address.country || 'India',
+      type: getAddressTypeLabel(address.address_type),
     })
+    setError('')
     setShowAddressForm(true)
   }
 
@@ -143,25 +253,33 @@ function CustomerCheckout() {
 
     setError('')
 
-    if (editingAddressId) {
-      setAddresses((current) =>
-        current.map((address) =>
-          address.id === editingAddressId
-            ? { ...address, ...addressForm }
-            : address
-        )
-      )
-    } else {
-      const newAddress = {
-        id: Date.now(),
-        ...addressForm,
-      }
-
-      setAddresses((current) => [...current, newAddress])
-      setSelectedAddress(newAddress.id)
+    const addressData = {
+      recipientName: addressForm.name,
+      phone: addressForm.phone,
+      addressLine1: addressForm.address,
+      addressLine2: addressForm.addressLine2,
+      city: addressForm.city,
+      state: addressForm.state,
+      postalCode: addressForm.pincode,
+      country: addressForm.country,
     }
 
-    setShowAddressForm(false)
+    if (editingAddressId) {
+      updateAddressMutation.mutate({
+        addressId: editingAddressId,
+        addressData,
+      })
+    } else {
+      createAddressMutation.mutate(addressData)
+    }
+  }
+
+  const handleDeleteAddress = (address) => {
+    const confirmed = window.confirm('Delete this saved delivery address?')
+
+    if (confirmed) {
+      deleteAddressMutation.mutate(address.address_id)
+    }
   }
 
   const handlePlaceOrder = () => {
@@ -170,15 +288,21 @@ function CustomerCheckout() {
       return
     }
 
-    setError('')
+    if (
+      isLoadingCart ||
+      hasCartLoadError ||
+      cart.length === 0 ||
+      placeOrderMutation.isPending
+    ) {
+      return
+    }
 
-    navigate('/customer/order-confirmation', {
-      state: {
-        address: selectedAddressDetails,
-        paymentMethod,
-        total,
-        products,
-      },
+    setError('')
+    placeOrderMutation.mutate({
+      addressId: selectedAddressDetails.address_id,
+      address: selectedAddressDetails,
+      cartItems: cart,
+      paymentMethod,
     })
   }
 
@@ -209,51 +333,97 @@ function CustomerCheckout() {
               </button>
             </div>
 
-            <div className={styles.addressGrid}>
-              {addresses.map((address) => (
-                <label
-                  key={address.id}
-                  className={
-                    selectedAddress === address.id
-                      ? styles.selectedAddress
-                      : styles.addressCard
-                  }
+            {isLoadingAddresses ? (
+              <p className={styles.addressState}>Loading your addresses...</p>
+            ) : hasAddressLoadError ? (
+              <div className={`${styles.addressState} ${styles.addressStateError}`}>
+                <p>
+                  {getApiErrorMessage(
+                    addressLoadError,
+                    'Unable to load your addresses.',
+                  )}
+                </p>
+                <button
+                  type="button"
+                  className={styles.addAddressButton}
+                  onClick={() => refetchAddresses()}
                 >
-                  <input
-                    type="radio"
-                    name="deliveryAddress"
-                    value={address.id}
-                    checked={selectedAddress === address.id}
-                    onChange={() => setSelectedAddress(address.id)}
-                  />
+                  Try Again
+                </button>
+              </div>
+            ) : addresses.length === 0 ? (
+              <p className={styles.addressState}>
+                No saved delivery addresses. Add an address to continue.
+              </p>
+            ) : (
+              <div className={styles.addressGrid}>
+                {addresses.map((address) => (
+                  <label
+                    key={address.address_id}
+                    className={
+                      String(selectedAddressDetails?.address_id) ===
+                      String(address.address_id)
+                        ? styles.selectedAddress
+                        : styles.addressCard
+                    }
+                  >
+                    <input
+                      type="radio"
+                      name="deliveryAddress"
+                      value={address.address_id}
+                      checked={
+                        String(selectedAddressDetails?.address_id) ===
+                        String(address.address_id)
+                      }
+                      onChange={() =>
+                        setSelectedAddressId(address.address_id)
+                      }
+                    />
 
-                  <div className={styles.addressContent}>
-                    <div className={styles.addressTop}>
-                      <strong>{address.name}</strong>
-                      <span>{address.type}</span>
+                    <div className={styles.addressContent}>
+                      <div className={styles.addressTop}>
+                        <strong>{address.recipient_name}</strong>
+                        <span>
+                          {getAddressTypeLabel(address.address_type)}
+                        </span>
+                      </div>
+
+                      <p>{address.address_line1}</p>
+                      {address.address_line2 && <p>{address.address_line2}</p>}
+                      <p>
+                        {address.city}, {address.state} - {address.postal_code}
+                      </p>
+                      <p>Phone: {address.phone}</p>
                     </div>
 
-                    <p>{address.address}</p>
-                    <p>
-                      {address.city}, {address.state} - {address.pincode}
-                    </p>
-                    <p>Phone: {address.phone}</p>
-                  </div>
+                    <button
+                      type="button"
+                      className={styles.editAddress}
+                      aria-label={`Edit address for ${address.recipient_name}`}
+                      onClick={(event) => {
+                        event.preventDefault()
+                        openEditAddress(address)
+                      }}
+                    >
+                      <Pencil size={15} />
+                    </button>
 
-                  <button
-                    type="button"
-                    className={styles.editAddress}
-                    aria-label="Edit address"
-                    onClick={(event) => {
-                      event.preventDefault()
-                      openEditAddress(address)
-                    }}
-                  >
-                    <Pencil size={15} />
-                  </button>
-                </label>
-              ))}
-            </div>
+                    <button
+                      type="button"
+                      className={styles.deleteAddress}
+                      aria-label={`Delete address for ${address.recipient_name}`}
+                      disabled={deleteAddressMutation.isPending}
+                      onClick={(event) => {
+                        event.preventDefault()
+                        handleDeleteAddress(address)
+                      }}
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </label>
+                ))}
+              </div>
+            )}
 
             {showAddressForm && (
               <form
@@ -320,7 +490,8 @@ function CustomerCheckout() {
                   <select
                     name="type"
                     value={addressForm.type}
-                    onChange={handleAddressChange}
+                    disabled
+                    aria-label="Address type"
                   >
                     <option value="Home">Home</option>
                     <option value="Work">Work</option>
@@ -339,11 +510,14 @@ function CustomerCheckout() {
                       setShowAddressForm(false)
                       setError('')
                     }}
+                    disabled={isSavingAddress}
                   >
                     Cancel
                   </button>
 
-                  <button type="submit">Save Address</button>
+                  <button type="submit" disabled={isSavingAddress}>
+                    {isSavingAddress ? 'Saving...' : 'Save Address'}
+                  </button>
                 </div>
               </form>
             )}
@@ -407,24 +581,63 @@ function CustomerCheckout() {
           <h2>Order Summary</h2>
 
           <div className={styles.summaryProducts}>
-            {products.map((product) => (
-              <div className={styles.summaryProduct} key={product.id}>
-                <span className={styles.productEmoji}>
-                  {product.image}
-                </span>
-
-                <div className={styles.summaryProductInfo}>
-                  <strong>{product.name}</strong>
-                  <span>Qty: {product.quantity}</span>
-                </div>
-
-                <strong>
-                  ₹{(
-                    product.price * product.quantity
-                  ).toLocaleString('en-IN')}
-                </strong>
+            {isLoadingCart ? (
+              <p className={styles.cartState}>Loading your cart...</p>
+            ) : hasCartLoadError ? (
+              <div className={`${styles.cartState} ${styles.cartStateError}`}>
+                <p>
+                  {getApiErrorMessage(
+                    cartLoadError,
+                    'Unable to load your cart.',
+                  )}
+                </p>
+                <button
+                  type="button"
+                  className={styles.cartRetryButton}
+                  onClick={() => refetchCart()}
+                >
+                  Try Again
+                </button>
               </div>
-            ))}
+            ) : cart.length === 0 ? (
+              <p className={styles.cartState}>Your cart is empty.</p>
+            ) : (
+              cart.map((product) => {
+                const quantity = Number(product.quantity)
+                const price = Number(product.price)
+                const itemSubtotal = Number((price * quantity).toFixed(2))
+
+                return (
+                  <div
+                    className={styles.summaryProduct}
+                    key={product.cart_item_id}
+                  >
+                    <span className={styles.productEmoji}>
+                      {product.image_url ? (
+                        <img
+                          className={styles.productThumbnail}
+                          src={product.image_url}
+                          alt={product.product_name}
+                        />
+                      ) : (
+                        <ShoppingBag size={22} />
+                      )}
+                    </span>
+
+                    <div className={styles.summaryProductInfo}>
+                      <strong>{product.product_name}</strong>
+                      <span>
+                        ₹{price.toLocaleString('en-IN')} × {quantity}
+                      </span>
+                    </div>
+
+                    <strong>
+                      ₹{itemSubtotal.toLocaleString('en-IN')}
+                    </strong>
+                  </div>
+                )
+              })
+            )}
           </div>
 
           <div className={styles.summaryDivider} />
@@ -433,17 +646,6 @@ function CustomerCheckout() {
             <span>Subtotal</span>
             <strong>₹{subtotal.toLocaleString('en-IN')}</strong>
           </div>
-
-          <div className={styles.summaryRow}>
-            <span>Delivery</span>
-            <strong>
-              {deliveryCharge === 0
-                ? 'FREE'
-                : `₹${deliveryCharge}`}
-            </strong>
-          </div>
-
-          <div className={styles.summaryDivider} />
 
           <div className={styles.totalRow}>
             <span>Total Amount</span>
@@ -458,9 +660,22 @@ function CustomerCheckout() {
             type="button"
             className={styles.placeOrderButton}
             onClick={handlePlaceOrder}
+            disabled={
+              isLoadingCart ||
+              hasCartLoadError ||
+              cart.length === 0 ||
+              !selectedAddressDetails ||
+              placeOrderMutation.isPending
+            }
           >
-            <CheckCircle size={18} />
-            Place Order
+            {placeOrderMutation.isPending ? (
+              'Placing Order...'
+            ) : (
+              <>
+                <CheckCircle size={18} />
+                Place Order
+              </>
+            )}
           </button>
 
           <div className={styles.secureNote}>

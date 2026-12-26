@@ -4,7 +4,6 @@ import {
   CheckCircle,
   Package,
   MapPin,
-  CreditCard,
   ShoppingBag,
   ArrowRight,
 } from 'lucide-react'
@@ -14,25 +13,47 @@ import styles from './CustomerOrderConfirmation.module.css'
 function CustomerOrderConfirmation() {
   const { state } = useLocation()
 
-  const order = state || null
+  const hasOrderId =
+    state?.orderId !== undefined &&
+    state?.orderId !== null &&
+    String(state.orderId).trim() !== ''
+  const hasOrderTotal =
+    state?.totalAmount !== undefined &&
+    state?.totalAmount !== null &&
+    String(state.totalAmount).trim() !== '' &&
+    Number.isFinite(Number(state.totalAmount))
+  const order = hasOrderId && hasOrderTotal ? state : null
 
   if (!order) {
     return (
       <div className={styles.emptyState}>
         <Package size={55} />
-        <h2>Order Details Not Found</h2>
-        <p>Please place an order to view the confirmation.</p>
-        <Link to="/customer/products" className={styles.primaryButton}>
-          Explore Products
-        </Link>
+        <h2>Order Confirmation Unavailable</h2>
+        <p>
+          Confirmation details are not available in this page navigation.
+        </p>
+        <div className={styles.actionButtons}>
+          <Link to="/customer/products" className={styles.secondaryButton}>
+            Continue Shopping
+          </Link>
+          <Link to="/customer/orders" className={styles.primaryButton}>
+            View My Orders
+            <ArrowRight size={18} />
+          </Link>
+        </div>
       </div>
     )
   }
 
-  const paymentLabel =
-    order.paymentMethod === 'cod'
-      ? 'Cash on Delivery'
-      : 'Demo Online Payment'
+  const address = order.address || {}
+  const products = Array.isArray(order.products) ? order.products : []
+  const locality = [address.city, address.state].filter(Boolean).join(', ')
+  const localityAndPostalCode = [
+    locality,
+    address.pincode ? `PIN ${address.pincode}` : '',
+  ]
+    .filter(Boolean)
+    .join(' - ')
 
   return (
     <div className={styles.confirmationPage}>
@@ -44,11 +65,14 @@ function CustomerOrderConfirmation() {
         <h1>Order Placed Successfully!</h1>
 
         <p>
-          Thank you for shopping with ShopSphere. Your demo order
-          confirmation is ready.
+          Thank you for shopping with ShopSphere. Your order has been received.
         </p>
 
-        <span className={styles.demoLabel}>Demo Order Confirmation</span>
+        {order.orderId && (
+          <span className={styles.orderReference}>
+            Order ID: {order.orderId}
+          </span>
+        )}
       </section>
 
       <div className={styles.orderContent}>
@@ -59,31 +83,12 @@ function CustomerOrderConfirmation() {
           </h2>
 
           <div className={styles.addressDetails}>
-            <h3>{order.address?.fullName || 'Customer'}</h3>
-            <p>{order.address?.address || 'Address not available'}</p>
-            <p>
-              {order.address?.city || ''} - {order.address?.pincode || ''}
-            </p>
-            <p>Phone: {order.address?.phone || 'Not available'}</p>
+            <h3>{address.fullName || 'Recipient name unavailable'}</h3>
+            <p>{address.address || 'Street address unavailable'}</p>
+            {localityAndPostalCode && <p>{localityAndPostalCode}</p>}
+            {address.country && <p>{address.country}</p>}
+            <p>Phone: {address.phone || 'Phone number unavailable'}</p>
           </div>
-        </section>
-
-        <section className={styles.infoCard}>
-          <h2>
-            <CreditCard size={21} />
-            Payment Information
-          </h2>
-
-          <div className={styles.paymentDetails}>
-            <span>Payment Method</span>
-            <strong>{paymentLabel}</strong>
-          </div>
-
-          <p className={styles.paymentNote}>
-            {order.paymentMethod === 'online'
-              ? 'This is a simulated online payment. No actual payment was processed.'
-              : 'You can pay when your order is delivered.'}
-          </p>
         </section>
 
         <section className={styles.infoCard}>
@@ -93,34 +98,70 @@ function CustomerOrderConfirmation() {
           </h2>
 
           <div className={styles.productList}>
-            {(order.products || []).map((product, index) => (
-              <div
-                className={styles.productItem}
-                key={product.id || product.product_id || index}
-              >
-                <div className={styles.productImage}>
-                  {product.image || '📦'}
-                </div>
+            {products.length === 0 ? (
+              <p className={styles.missingDetails}>
+                Product details are unavailable in this confirmation.
+              </p>
+            ) : (
+              products.map((product, index) => {
+                const price = Number(product.price)
+                const quantity = Number(product.quantity)
+                const hasPrice =
+                  product.price !== null &&
+                  product.price !== undefined &&
+                  Number.isFinite(price)
+                const hasQuantity =
+                  product.quantity !== null &&
+                  product.quantity !== undefined &&
+                  Number.isFinite(quantity)
+                const itemSubtotal =
+                  hasPrice && hasQuantity
+                    ? Number((price * quantity).toFixed(2))
+                    : null
 
-                <div className={styles.productInfo}>
-                  <h3>{product.name}</h3>
-                  <p>Quantity: {product.quantity}</p>
-                </div>
+                return (
+                  <div
+                    className={styles.productItem}
+                    key={product.id || product.product_id || index}
+                  >
+                    <div className={styles.productImage}>
+                      {product.image_url ? (
+                        <img
+                          src={product.image_url}
+                          alt={product.name || 'Product image'}
+                        />
+                      ) : (
+                        <Package size={28} />
+                      )}
+                    </div>
 
-                <strong>
-                  ₹{(
-                    Number(product.price || 0) *
-                    Number(product.quantity || 1)
-                  ).toLocaleString('en-IN')}
-                </strong>
-              </div>
-            ))}
+                    <div className={styles.productInfo}>
+                      <h3>{product.name || 'Product name unavailable'}</h3>
+                      <p>
+                        Quantity: {hasQuantity ? quantity : 'Unavailable'}
+                      </p>
+                      <span>
+                        {hasPrice
+                          ? `₹${price.toLocaleString('en-IN')} each`
+                          : 'Price unavailable'}
+                      </span>
+                    </div>
+
+                    <strong>
+                      {itemSubtotal === null
+                        ? 'Subtotal unavailable'
+                        : `₹${itemSubtotal.toLocaleString('en-IN')}`}
+                    </strong>
+                  </div>
+                )
+              })
+            )}
           </div>
         </section>
 
         <section className={styles.totalCard}>
           <span>Total Amount</span>
-          <h2>₹{Number(order.total || 0).toLocaleString('en-IN')}</h2>
+          <h2>₹{Number(order.totalAmount).toLocaleString('en-IN')}</h2>
         </section>
       </div>
 

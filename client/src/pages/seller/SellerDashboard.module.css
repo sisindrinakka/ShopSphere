@@ -298,6 +298,50 @@
   text-decoration: none;
 }
 
+.dashboardState {
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 28px;
+  padding: 22px;
+  border: 1px solid #d8e0e9;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #64748b;
+  text-align: center;
+  font-size: 13px;
+}
+
+.dashboardState button {
+  padding: 9px 13px;
+  border: none;
+  border-radius: 7px;
+  background: #0866e8;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dashboardEmpty {
+  min-height: 130px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+.table td a {
+  color: #0866e8;
+  font-weight: 600;
+  text-decoration: none;
+}
+
 @media (max-width: 1100px) {
   .statsGrid {
     grid-template-columns: repeat(2, 1fr);

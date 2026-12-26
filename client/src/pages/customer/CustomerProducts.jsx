@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   useQuery,
   useMutation,
@@ -22,66 +22,46 @@ import {
   removeWishlistItem,
 } from '../../services/wishlistService'
 import { addCartItem } from '../../services/cartService'
-
-const categories = [
-  'All Categories',
-  'Electronics',
-  'Fashion',
-  'Home & Kitchen',
-  'Books',
-  'Sports',
-]
-
-const categoryIds = {
-  Electronics: 1,
-  Fashion: 2,
-  'Home & Kitchen': 3,
-  Books: 4,
-  Sports: 5,
-}
-
-const categoryNames = {
-  1: 'Electronics',
-  2: 'Fashion',
-  3: 'Home & Kitchen',
-  4: 'Books',
-  5: 'Sports',
-}
+import { getCategories } from '../../services/categoryService'
 
 function CustomerProducts() {
   const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const queryClient = useQueryClient()
 
-  const [searchTerm, setSearchTerm] = useState('')
-  const [selectedCategory, setSelectedCategory] = useState('All Categories')
+  const searchTerm = searchParams.get('search') || ''
   const [minPrice, setMinPrice] = useState('')
   const [maxPrice, setMaxPrice] = useState('')
   const [sortBy, setSortBy] = useState('newest')
-  const [currentPage, setCurrentPage] = useState(1)
 
+  const categoryIdParam = searchParams.get('categoryId')
+  const parsedCategoryId = Number(categoryIdParam)
+  const selectedCategoryId =
+    categoryIdParam &&
+    Number.isSafeInteger(parsedCategoryId) &&
+    parsedCategoryId > 0
+      ? String(parsedCategoryId)
+      : ''
+  const pageParam = Number(searchParams.get('page'))
+  const currentPage =
+    Number.isSafeInteger(pageParam) && pageParam > 0 ? pageParam : 1
   const productsPerPage = 8
 
-  useEffect(() => {
-    const categoryId = Number(searchParams.get('categoryId'))
+  const { data: categoryData } = useQuery({
+    queryKey: ['categories'],
+    queryFn: getCategories,
+  })
 
-    const matchingCategory = categories.find(
-      (category) => categoryIds[category] === categoryId,
-    )
-
-    setSelectedCategory(matchingCategory || 'All Categories')
-    setCurrentPage(1)
-  }, [searchParams])
+  const categories = categoryData?.categories || []
 
   const filters = useMemo(
     () => ({
       page: currentPage,
       limit: productsPerPage,
       search: searchTerm.trim() || undefined,
-      categoryId:
-        selectedCategory !== 'All Categories'
-          ? categoryIds[selectedCategory]
-          : undefined,
+      categoryId: selectedCategoryId
+        ? Number(selectedCategoryId)
+        : undefined,
       minPrice: minPrice !== '' ? Number(minPrice) : undefined,
       maxPrice: maxPrice !== '' ? Number(maxPrice) : undefined,
       sort:
@@ -94,7 +74,7 @@ function CustomerProducts() {
     [
       currentPage,
       searchTerm,
-      selectedCategory,
+      selectedCategoryId,
       minPrice,
       maxPrice,
       sortBy,
@@ -122,6 +102,18 @@ function CustomerProducts() {
   })
 
   const wishlistItems = wishlistData?.wishlist?.items || []
+
+  const updatePage = (page) => {
+    const params = new URLSearchParams(searchParams)
+
+    if (page > 1) {
+      params.set('page', String(page))
+    } else {
+      params.delete('page')
+    }
+
+    setSearchParams(params, { replace: true })
+  }
 
   const wishlistMutation = useMutation({
     mutationFn: ({ productId, wishlistItemId }) => {
@@ -187,18 +179,23 @@ function CustomerProducts() {
   }
 
   const resetFilters = () => {
-    setSearchTerm('')
-    setSelectedCategory('All Categories')
     setMinPrice('')
     setMaxPrice('')
     setSortBy('newest')
-    setCurrentPage(1)
-    navigate('/customer/products', { replace: true })
+    setSearchParams({}, { replace: true })
   }
 
   const handleSearch = (value) => {
-    setSearchTerm(value)
-    setCurrentPage(1)
+    const params = new URLSearchParams(searchParams)
+
+    if (value.trim()) {
+      params.set('search', value)
+    } else {
+      params.delete('search')
+    }
+
+    params.delete('page')
+    setSearchParams(params, { replace: true })
   }
 
   return (
@@ -246,26 +243,28 @@ function CustomerProducts() {
 
             <select
               id="category"
-              value={selectedCategory}
+              value={selectedCategoryId}
               onChange={(event) => {
-                const value = event.target.value
+                const params = new URLSearchParams(searchParams)
+                const categoryId = event.target.value
 
-                setSelectedCategory(value)
-                setCurrentPage(1)
-
-                if (value === 'All Categories') {
-                  navigate('/customer/products', { replace: true })
+                if (categoryId) {
+                  params.set('categoryId', categoryId)
                 } else {
-                  navigate(
-                    `/customer/products?categoryId=${categoryIds[value]}`,
-                    { replace: true },
-                  )
+                  params.delete('categoryId')
                 }
+
+                params.delete('page')
+                setSearchParams(params, { replace: true })
               }}
             >
+              <option value="">All Categories</option>
               {categories.map((category) => (
-                <option key={category} value={category}>
-                  {category}
+                <option
+                  key={category.category_id}
+                  value={category.category_id}
+                >
+                  {category.category_name}
                 </option>
               ))}
             </select>
@@ -282,7 +281,7 @@ function CustomerProducts() {
                 value={minPrice}
                 onChange={(event) => {
                   setMinPrice(event.target.value)
-                  setCurrentPage(1)
+                  updatePage(1)
                 }}
               />
 
@@ -293,7 +292,7 @@ function CustomerProducts() {
                 value={maxPrice}
                 onChange={(event) => {
                   setMaxPrice(event.target.value)
-                  setCurrentPage(1)
+                  updatePage(1)
                 }}
               />
             </div>
@@ -315,7 +314,7 @@ function CustomerProducts() {
                 value={sortBy}
                 onChange={(event) => {
                   setSortBy(event.target.value)
-                  setCurrentPage(1)
+                  updatePage(1)
                 }}
               >
                 <option value="newest">Newest</option>
@@ -357,7 +356,10 @@ function CustomerProducts() {
                         openProductDetails(product.product_id)
                       }
                       onKeyDown={(event) => {
-                        if (event.key === 'Enter') {
+                        if (
+                          event.key === 'Enter' &&
+                          event.target === event.currentTarget
+                        ) {
                           openProductDetails(product.product_id)
                         }
                       }}
@@ -398,7 +400,11 @@ function CustomerProducts() {
 
                       <div className={styles.productInfo}>
                         <span>
-                          {categoryNames[product.category_id] || 'Other'}
+                          {categories.find(
+                            (category) =>
+                              Number(category.category_id) ===
+                              Number(product.category_id),
+                          )?.category_name || 'Other'}
                         </span>
 
                         <h3>{product.product_name}</h3>
@@ -436,9 +442,7 @@ function CustomerProducts() {
                 <div className={styles.pagination}>
                   <button
                     disabled={currentPage === 1 || isFetching}
-                    onClick={() =>
-                      setCurrentPage((previous) => previous - 1)
-                    }
+                    onClick={() => updatePage(currentPage - 1)}
                   >
                     Previous
                   </button>
@@ -453,9 +457,7 @@ function CustomerProducts() {
                       currentPage >= pagination.totalPages ||
                       isFetching
                     }
-                    onClick={() =>
-                      setCurrentPage((previous) => previous + 1)
-                    }
+                    onClick={() => updatePage(currentPage + 1)}
                   >
                     Next
                   </button>

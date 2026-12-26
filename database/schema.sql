@@ -145,6 +145,28 @@ CREATE TABLE seller_orders (
 );
 
 
+CREATE TABLE seller_notifications (
+    notification_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    seller_id BIGINT UNSIGNED NOT NULL,
+    type ENUM('order', 'stock', 'success') NOT NULL,
+    title VARCHAR(150) NOT NULL,
+    message VARCHAR(500) NOT NULL,
+    reference_type VARCHAR(30) NULL,
+    reference_id BIGINT UNSIGNED NULL,
+    is_read BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_seller_notification_seller
+        FOREIGN KEY (seller_id)
+        REFERENCES users(user_id)
+        ON DELETE CASCADE,
+
+    INDEX idx_seller_notifications_owner
+        (seller_id, is_read, created_at),
+    UNIQUE INDEX uq_seller_notification_event
+        (seller_id, type, reference_type, reference_id)
+);
+
 CREATE TABLE order_items (
     order_item_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     seller_order_id BIGINT UNSIGNED NOT NULL,
@@ -220,6 +242,29 @@ CREATE TABLE reviews (
         CHECK (rating BETWEEN 1 AND 5)
 );
 
+
+CREATE TABLE password_reset_tokens (
+    reset_token_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT UNSIGNED NOT NULL,
+    otp_hash CHAR(64) NOT NULL,
+    expires_at DATETIME NOT NULL,
+    attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    resend_available_at DATETIME NULL,
+    verified_at DATETIME NULL,
+    verification_token_hash CHAR(64) NULL,
+    verification_expires_at DATETIME NULL,
+    used_at DATETIME NULL DEFAULT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT uq_password_reset_otp_hash UNIQUE (otp_hash),
+    CONSTRAINT fk_password_reset_user
+        FOREIGN KEY (user_id)
+        REFERENCES users(user_id)
+        ON DELETE CASCADE,
+
+    INDEX idx_password_reset_lookup (otp_hash, expires_at, used_at),
+    INDEX idx_password_reset_verification (verification_token_hash, verification_expires_at, used_at)
+);
 
 CREATE TABLE addresses (
     address_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,

@@ -1,6 +1,7 @@
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useMutation } from '@tanstack/react-query'
 import {
   LockKeyhole,
   Eye,
@@ -9,14 +10,17 @@ import {
   CheckCircle,
 } from 'lucide-react'
 
+import { changeUserPassword } from '../../services/authService'
 import styles from './CustomerChangePassword.module.css'
 
+const emptyForm = {
+  currentPassword: '',
+  newPassword: '',
+  confirmPassword: '',
+}
+
 function CustomerChangePassword() {
-  const [formData, setFormData] = useState({
-    currentPassword: '',
-    newPassword: '',
-    confirmPassword: '',
-  })
+  const [formData, setFormData] = useState(emptyForm)
 
   const [showPasswords, setShowPasswords] = useState({
     current: false,
@@ -26,6 +30,10 @@ function CustomerChangePassword() {
 
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const submitLock = useRef(false)
+  const changePasswordMutation = useMutation({
+    mutationFn: changeUserPassword,
+  })
 
   const handleChange = (event) => {
     const { name, value } = event.target
@@ -46,8 +54,15 @@ function CustomerChangePassword() {
     }))
   }
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
+
+    if (submitLock.current) {
+      return
+    }
+
+    setMessage('')
+    setError('')
 
     if (
       !formData.currentPassword ||
@@ -55,6 +70,11 @@ function CustomerChangePassword() {
       !formData.confirmPassword
     ) {
       setError('Please fill in all password fields.')
+      return
+    }
+
+    if (formData.newPassword.length > 72) {
+      setError('New password must contain no more than 72 characters.')
       return
     }
 
@@ -83,14 +103,34 @@ function CustomerChangePassword() {
       return
     }
 
-    setError('')
-    setMessage('Password changed successfully!')
+    submitLock.current = true
 
-    setFormData({
-      currentPassword: '',
-      newPassword: '',
-      confirmPassword: '',
-    })
+    try {
+      const response = await changePasswordMutation.mutateAsync({
+        currentPassword: formData.currentPassword,
+        newPassword: formData.newPassword,
+      })
+
+      if (response?.success !== true) {
+        setError(response?.message || 'The password update was not confirmed.')
+        return
+      }
+
+      setMessage(response.message || 'Password updated successfully.')
+      setFormData(emptyForm)
+      setShowPasswords({
+        current: false,
+        new: false,
+        confirm: false,
+      })
+    } catch (requestError) {
+      setError(
+        requestError?.response?.data?.message ||
+          'Unable to update password. Please try again.',
+      )
+    } finally {
+      submitLock.current = false
+    }
   }
 
   const renderPasswordField = (label, name, field) => (
@@ -104,6 +144,7 @@ function CustomerChangePassword() {
           name={name}
           value={formData[name]}
           onChange={handleChange}
+          maxLength={name === 'currentPassword' ? undefined : 72}
           placeholder={`Enter ${label.toLowerCase()}`}
         />
 
@@ -174,8 +215,12 @@ function CustomerChangePassword() {
             </div>
           )}
 
-          <button type="submit" className={styles.submitButton}>
-            Change Password
+          <button
+            type="submit"
+            className={styles.submitButton}
+            disabled={changePasswordMutation.isPending}
+          >
+            {changePasswordMutation.isPending ? 'Updating...' : 'Change Password'}
           </button>
         </form>
       </div>

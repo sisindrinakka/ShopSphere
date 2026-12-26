@@ -3,14 +3,23 @@ import express from 'express'
 import {
   registerUser,
   loginUser,
-  getProfile
+  getProfile,
+  changePassword,
+  forgotPassword,
+  verifyPasswordResetOtp,
+  resetPassword
 } from '../controllers/authController.js'
 
 import { protect } from '../middleware/authMiddleware.js'
 import {
   registerValidation,
-  loginValidation
+  loginValidation,
+  changePasswordValidation,
+  forgotPasswordValidation,
+  verifyOtpValidation,
+  resetPasswordValidation
 } from '../validators/authValidator.js'
+import { authLimiter } from '../middleware/rateLimitMiddleware.js'
 
 const router = express.Router()
 
@@ -33,6 +42,34 @@ router.get(
   '/profile',
   protect,
   getProfile
+)
+
+router.post(
+  '/change-password',
+  protect,
+  changePasswordValidation,
+  changePassword
+)
+
+router.post(
+  '/forgot-password',
+  authLimiter,
+  forgotPasswordValidation,
+  forgotPassword
+)
+
+router.post(
+  '/verify-otp',
+  authLimiter,
+  verifyOtpValidation,
+  verifyPasswordResetOtp
+)
+
+router.post(
+  '/reset-password',
+  authLimiter,
+  resetPasswordValidation,
+  resetPassword
 )
 
 export default router

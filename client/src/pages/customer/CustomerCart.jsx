@@ -9,7 +9,6 @@ import {
   ArrowRight,
   ShoppingBag,
   Tag,
-  Truck,
   ShieldCheck,
 } from 'lucide-react'
 
@@ -70,10 +69,7 @@ function CustomerCart() {
     0,
   )
 
-  const deliveryCharge =
-    subtotal === 0 || subtotal >= 1000 ? 0 : 50
-
-  const total = subtotal + deliveryCharge
+  const total = subtotal
 
   const updateQuantity = (product, change) => {
     const newQuantity = product.quantity + change
@@ -334,22 +330,6 @@ function CustomerCart() {
               <strong>
                 ₹{subtotal.toLocaleString('en-IN')}
               </strong>
-            </div>
-
-            <div className={styles.summaryRow}>
-              <span>Delivery Charge</span>
-              <strong>
-                {deliveryCharge === 0
-                  ? 'FREE'
-                  : `₹${deliveryCharge}`}
-              </strong>
-            </div>
-
-            <div className={styles.freeDeliveryNote}>
-              <Truck size={16} />
-              {subtotal >= 1000
-                ? 'You have free delivery!'
-                : 'Add more products for free delivery.'}
             </div>
 
             <div className={styles.summaryDivider} />

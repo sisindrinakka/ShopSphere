@@ -158,6 +158,37 @@
   cursor: pointer;
 }
 
+.deleteAddress {
+  padding: 6px;
+  background: #fee2e2;
+  border: none;
+  border-radius: 6px;
+  color: #dc2626;
+  cursor: pointer;
+}
+
+.editAddress:disabled,
+.deleteAddress:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.addressState {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.addressStateError {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: #dc2626;
+}
+
 .addressForm {
   margin-top: 22px;
   padding: 20px;
@@ -196,6 +227,12 @@
 .formGrid input:focus,
 .formGrid select:focus {
   border-color: #0866e8;
+}
+
+.formGrid select:disabled {
+  color: #64748b;
+  background: #f1f5f9;
+  cursor: not-allowed;
 }
 
 .formActions {
@@ -313,9 +350,39 @@
   font-size: 10px;
 }
 
+.productThumbnail {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+
 .summaryProduct > strong {
   color: #071426;
   font-size: 11px;
+}
+
+.cartState {
+  margin: 0;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.cartStateError {
+  color: #dc2626;
+}
+
+.cartRetryButton {
+  margin-top: 8px;
+  padding: 7px 10px;
+  background: #e8f1ff;
+  border: none;
+  border-radius: 6px;
+  color: #0866e8;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .summaryDivider {
@@ -367,6 +434,11 @@
 
 .placeOrderButton:hover {
   background: #0754bd;
+}
+
+.placeOrderButton:disabled {
+  background: #94a3b8;
+  cursor: not-allowed;
 }
 
 .secureNote {

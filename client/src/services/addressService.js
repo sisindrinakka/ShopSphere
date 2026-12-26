@@ -10,6 +10,11 @@ export const addAddress = async (addressData) => {
   return response.data
 }
 
+export const updateAddress = async (addressId, addressData) => {
+  const response = await api.put(`/addresses/${addressId}`, addressData)
+  return response.data
+}
+
 export const deleteAddress = async (addressId) => {
   const response = await api.delete(`/addresses/${addressId}`)
   return response.data

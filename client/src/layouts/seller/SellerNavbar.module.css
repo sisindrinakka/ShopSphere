@@ -51,6 +51,19 @@
   color: #12b8f5;
 }
 
+.navigation a span {
+  min-width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #0866e8;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+}
+
 @media (max-width: 700px) {
   .navbar {
     align-items: flex-start;

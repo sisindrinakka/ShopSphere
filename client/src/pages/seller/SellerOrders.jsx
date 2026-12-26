@@ -1,6 +1,6 @@
-
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Search,
   Eye,
@@ -8,94 +8,146 @@ import {
   Clock,
   Truck,
   CheckCircle,
+  X,
 } from 'lucide-react'
+
+import {
+  getSellerOrders,
+  updateSellerOrderStatus,
+} from '../../services/orderService'
 import styles from './SellerOrders.module.css'
 
-const initialOrders = [
-  {
-    id: 'ORD-1001',
-    customer: 'Rahul Sharma',
-    product: 'Samsung Galaxy S25',
-    date: '20 Dec 2026',
-    amount: 79999,
-    status: 'Pending',
-  },
-  {
-    id: 'ORD-1002',
-    customer: 'Priya Reddy',
-    product: 'Nike Air Max Shoes',
-    date: '19 Dec 2026',
-    amount: 5999,
-    status: 'Processing',
-  },
-  {
-    id: 'ORD-1003',
-    customer: 'Arjun Kumar',
-    product: 'Wireless Headphones',
-    date: '18 Dec 2026',
-    amount: 2499,
-    status: 'Shipped',
-  },
-  {
-    id: 'ORD-1004',
-    customer: 'Sneha Rao',
-    product: 'Smart Watch',
-    date: '17 Dec 2026',
-    amount: 3499,
-    status: 'Delivered',
-  },
-  {
-    id: 'ORD-1005',
-    customer: 'Kiran Reddy',
-    product: 'Bluetooth Speaker',
-    date: '16 Dec 2026',
-    amount: 1999,
-    status: 'Pending',
-  },
-]
+const getApiErrorMessage = (error, fallback) =>
+  error?.response?.data?.message ||
+  error?.response?.data?.errors?.[0]?.msg ||
+  fallback
+
+const statusTransitions = {
+  pending: 'processing',
+  processing: 'shipped',
+  shipped: 'delivered',
+}
 
 function SellerOrders() {
-  const [orders, setOrders] = useState(initialOrders)
+  const queryClient = useQueryClient()
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('All')
+  const [message, setMessage] = useState('')
+  const [messageError, setMessageError] = useState('')
 
-  const filteredOrders = orders.filter(order => {
+  const {
+    data,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: ['seller-orders'],
+    queryFn: getSellerOrders,
+  })
+
+  const statusMutation = useMutation({
+    mutationFn: ({ sellerOrderId, status }) =>
+      updateSellerOrderStatus(sellerOrderId, status),
+    onSuccess: async (response) => {
+      await queryClient.invalidateQueries({
+        queryKey: ['seller-orders'],
+      })
+      setMessage(response.message || 'Order status updated successfully.')
+      setMessageError('')
+    },
+    onError: (mutationError) => {
+      setMessage('')
+      setMessageError(
+        getApiErrorMessage(
+          mutationError,
+          'Unable to update order status.',
+        ),
+      )
+    },
+  })
+
+  const rows = data?.data || []
+  const ordersMap = new Map()
+
+  rows.forEach((row) => {
+    const key = row.seller_order_id
+    if (!ordersMap.has(key)) {
+      ordersMap.set(key, {
+        sellerOrderId: row.seller_order_id,
+        orderId: row.order_id,
+        subtotal: row.subtotal,
+        status: row.seller_order_status,
+        parentStatus: row.order_status,
+        date: row.created_at,
+        shippingAddress: row.shipping_address,
+        items: [],
+      })
+    }
+
+    ordersMap.get(key).items.push({
+      orderItemId: row.order_item_id,
+      productId: row.product_id,
+      productName: row.product_name,
+      unitPrice: row.unit_price,
+      quantity: row.quantity,
+      subtotal: row.item_subtotal,
+    })
+  })
+
+  const orders = Array.from(ordersMap.values())
+
+  const filteredOrders = orders.filter((order) => {
+    const normalizedSearch = search.toLowerCase()
     const matchesSearch =
-      order.id.toLowerCase().includes(search.toLowerCase()) ||
-      order.customer.toLowerCase().includes(search.toLowerCase()) ||
-      order.product.toLowerCase().includes(search.toLowerCase())
-
+      String(order.orderId).includes(normalizedSearch) ||
+      String(order.sellerOrderId).includes(normalizedSearch) ||
+      String(order.shippingAddress || '').toLowerCase().includes(normalizedSearch) ||
+      order.items.some((item) =>
+        item.productName.toLowerCase().includes(normalizedSearch),
+      )
     const matchesStatus =
-      statusFilter === 'All' || order.status === statusFilter
+      statusFilter === 'All' ||
+      String(order.status).toLowerCase() === statusFilter.toLowerCase()
 
     return matchesSearch && matchesStatus
   })
 
-  const updateStatus = (orderId, newStatus) => {
-    setOrders(prev =>
-      prev.map(order =>
-        order.id === orderId
-          ? { ...order, status: newStatus }
-          : order,
-      ),
-    )
+  const formatDate = (value) => {
+    if (!value) return 'Date unavailable'
+    const date = new Date(value)
+    if (Number.isNaN(date.getTime())) return 'Date unavailable'
+    return date.toLocaleDateString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    })
   }
 
+  const statusLabel = (status) =>
+    status
+      ? `${status.charAt(0).toUpperCase()}${status.slice(1)}`
+      : 'Unknown'
+
   const pendingCount = orders.filter(
-    order => order.status === 'Pending',
+    (order) => order.status === 'pending',
   ).length
-
   const processingCount = orders.filter(
-    order => order.status === 'Processing',
+    (order) => order.status === 'processing',
   ).length
-
   const shippedCount = orders.filter(
-    order => order.status === 'Shipped',
+    (order) => order.status === 'shipped',
+  ).length
+  const deliveredCount = orders.filter(
+    (order) => order.status === 'delivered',
   ).length
 
-  const deliveredCount = orders.filter(
-    order => order.status === 'Delivered',
-  ).length
+  const handleStatusChange = (order, nextStatus) => {
+    statusMutation.mutate({
+      sellerOrderId: order.sellerOrderId,
+      status: nextStatus,
+    })
+  }
 
   return (
     <div className={styles.page}>
@@ -106,64 +158,46 @@ function SellerOrders() {
         </div>
       </div>
 
+      {message && (
+        <div className={styles.successMessage} role="status" aria-live="polite">
+          {message}
+          <button type="button" onClick={() => setMessage('')} aria-label="Dismiss">
+            <X size={16} />
+          </button>
+        </div>
+      )}
+      {messageError && (
+        <div className={styles.errorMessage} role="alert">
+          {messageError}
+        </div>
+      )}
+
       <div className={styles.statsGrid}>
         <div className={styles.statCard}>
-          <div className={styles.statIcon}>
-            <Package size={21} />
-          </div>
-          <div>
-            <p>Total Orders</p>
-            <h2>{orders.length}</h2>
-          </div>
+          <div className={styles.statIcon}><Package size={21} /></div>
+          <div><p>Total Orders</p><h2>{orders.length}</h2></div>
         </div>
-
         <div className={styles.statCard}>
-          <div className={`${styles.statIcon} ${styles.pendingIcon}`}>
-            <Clock size={21} />
-          </div>
-          <div>
-            <p>Pending</p>
-            <h2>{pendingCount}</h2>
-          </div>
+          <div className={`${styles.statIcon} ${styles.pendingIcon}`}><Clock size={21} /></div>
+          <div><p>Pending</p><h2>{pendingCount}</h2></div>
         </div>
-
         <div className={styles.statCard}>
-          <div className={`${styles.statIcon} ${styles.processingIcon}`}>
-            <Package size={21} />
-          </div>
-          <div>
-            <p>Processing</p>
-            <h2>{processingCount}</h2>
-          </div>
+          <div className={`${styles.statIcon} ${styles.processingIcon}`}><Package size={21} /></div>
+          <div><p>Processing</p><h2>{processingCount}</h2></div>
         </div>
-
         <div className={styles.statCard}>
-          <div className={`${styles.statIcon} ${styles.shippedIcon}`}>
-            <Truck size={21} />
-          </div>
-          <div>
-            <p>Shipped</p>
-            <h2>{shippedCount}</h2>
-          </div>
+          <div className={`${styles.statIcon} ${styles.shippedIcon}`}><Truck size={21} /></div>
+          <div><p>Shipped</p><h2>{shippedCount}</h2></div>
         </div>
-
         <div className={styles.statCard}>
-          <div className={`${styles.statIcon} ${styles.deliveredIcon}`}>
-            <CheckCircle size={21} />
-          </div>
-          <div>
-            <p>Delivered</p>
-            <h2>{deliveredCount}</h2>
-          </div>
+          <div className={`${styles.statIcon} ${styles.deliveredIcon}`}><CheckCircle size={21} /></div>
+          <div><p>Delivered</p><h2>{deliveredCount}</h2></div>
         </div>
       </div>
 
       <div className={styles.ordersSection}>
         <div className={styles.sectionHeader}>
-          <div>
-            <h2>Order List</h2>
-            <p>View and manage all your orders.</p>
-          </div>
+          <div><h2>Order List</h2><p>View and manage all your orders.</p></div>
         </div>
 
         <div className={styles.filters}>
@@ -171,96 +205,107 @@ function SellerOrders() {
             <Search size={18} />
             <input
               type="text"
-              placeholder="Search order, customer or product..."
+              placeholder="Search order, address or product..."
               value={search}
-              onChange={event => setSearch(event.target.value)}
+              onChange={(event) => setSearch(event.target.value)}
             />
           </div>
-
           <select
             value={statusFilter}
-            onChange={event => setStatusFilter(event.target.value)}
+            onChange={(event) => setStatusFilter(event.target.value)}
           >
             <option value="All">All Status</option>
             <option value="Pending">Pending</option>
             <option value="Processing">Processing</option>
             <option value="Shipped">Shipped</option>
             <option value="Delivered">Delivered</option>
+            <option value="Cancelled">Cancelled</option>
           </select>
         </div>
 
-        <div className={styles.tableWrapper}>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th>Order ID</th>
-                <th>Customer</th>
-                <th>Product</th>
-                <th>Date</th>
-                <th>Amount</th>
-                <th>Status</th>
-                <th>Update Status</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {filteredOrders.length > 0 ? (
-                filteredOrders.map(order => (
-                  <tr key={order.id}>
-                    <td className={styles.orderId}>{order.id}</td>
-                    <td>{order.customer}</td>
-                    <td>{order.product}</td>
-                    <td>{order.date}</td>
-                    <td className={styles.amount}>
-                      ₹{order.amount.toLocaleString('en-IN')}
-                    </td>
-                    <td>
-                      <span
-                        className={`${styles.status} ${
-                          styles[order.status.toLowerCase()]
-                        }`}
-                      >
-                        {order.status}
-                      </span>
-                    </td>
-                    <td>
-                      <select
-                        className={styles.statusSelect}
-                        value={order.status}
-                        onChange={event =>
-                          updateStatus(order.id, event.target.value)
-                        }
-                        disabled={order.status === 'Delivered'}
-                      >
-                        <option value="Pending">Pending</option>
-                        <option value="Processing">Processing</option>
-                        <option value="Shipped">Shipped</option>
-                        <option value="Delivered">Delivered</option>
-                      </select>
-                    </td>
-                    <td>
-                      <Link
-                        to={`/seller/orders/${order.id}`}
-                        className={styles.viewButton}
-                        title="View Order"
-                      >
-                        <Eye size={17} />
-                      </Link>
-                    </td>
-                  </tr>
-                ))
-              ) : (
+        {isLoading ? (
+          <div className={styles.emptyMessage}>Loading your orders...</div>
+        ) : isError ? (
+          <div className={styles.emptyMessage} role="alert">
+            <p>{getApiErrorMessage(error, 'Unable to load orders.')}</p>
+            <button type="button" onClick={() => refetch()}>Try Again</button>
+          </div>
+        ) : (
+          <div className={styles.tableWrapper}>
+            <table className={styles.table}>
+              <thead>
                 <tr>
-                  <td colSpan="8" className={styles.emptyMessage}>
-                    No orders found.
-                  </td>
+                  <th>Seller Order</th>
+                  <th>Order ID</th>
+                  <th>Products</th>
+                  <th>Date</th>
+                  <th>Subtotal</th>
+                  <th>Status</th>
+                  <th>Update Status</th>
+                  <th>Action</th>
                 </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {filteredOrders.map((order) => {
+                  const nextStatus = statusTransitions[order.status]
+                  return (
+                    <tr key={order.sellerOrderId}>
+                      <td className={styles.orderId}>#{order.sellerOrderId}</td>
+                      <td>#{order.orderId}</td>
+                      <td>
+                        {order.items.map((item) =>
+                          `${item.productName} × ${item.quantity}`,
+                        ).join(', ')}
+                      </td>
+                      <td>{formatDate(order.date)}</td>
+                      <td className={styles.amount}>
+                        ₹{Number(order.subtotal).toLocaleString('en-IN')}
+                      </td>
+                      <td>
+                        <span className={`${styles.status} ${styles[order.status] || ''}`}>
+                          {statusLabel(order.status)}
+                        </span>
+                      </td>
+                      <td>
+                        {nextStatus ? (
+                          <button
+                            type="button"
+                            className={styles.statusSelectButton}
+                            onClick={() =>
+                              handleStatusChange(order, nextStatus)
+                            }
+                            disabled={statusMutation.isPending}
+                          >
+                            Mark {statusLabel(nextStatus)}
+                          </button>
+                        ) : (
+                          <span>{statusLabel(order.status)}</span>
+                        )}
+                      </td>
+                      <td>
+                        <Link
+                          to={`/seller/orders/${order.sellerOrderId}`}
+                          className={styles.viewButton}
+                          title="View Order"
+                        >
+                          <Eye size={17} />
+                        </Link>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
 
+            {filteredOrders.length === 0 && (
+              <div className={styles.emptyMessage}>
+                <Package size={35} />
+                <h3>No Orders Found</h3>
+                <p>Try changing your search or status filter.</p>
+              </div>
+            )}
+          </div>
+        )}
         <div className={styles.resultCount}>
           Showing {filteredOrders.length} of {orders.length} orders
         </div>

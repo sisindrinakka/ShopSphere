@@ -1,112 +1,104 @@
-
 import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Bell,
   ShoppingBag,
-  Package,
   AlertTriangle,
   CheckCircle,
   CheckCheck,
-  Trash2,
   Inbox,
 } from 'lucide-react'
+
+import {
+  getSellerNotifications,
+  markSellerNotificationRead,
+  markAllSellerNotificationsRead,
+} from '../../services/sellerNotificationService'
 import styles from './SellerNotifications.module.css'
 
-const initialNotifications = [
-  {
-    id: 1,
-    type: 'order',
-    title: 'New Order Received',
-    message: 'You received a new order for Samsung Galaxy S25.',
-    time: '10 minutes ago',
-    read: false,
-  },
-  {
-    id: 2,
-    type: 'stock',
-    title: 'Low Stock Alert',
-    message: 'Nike Air Max Shoes has only 3 items remaining.',
-    time: '1 hour ago',
-    read: false,
-  },
-  {
-    id: 3,
-    type: 'success',
-    title: 'Order Delivered',
-    message: 'Order ORD-1004 was successfully delivered.',
-    time: '3 hours ago',
-    read: true,
-  },
-  {
-    id: 4,
-    type: 'order',
-    title: 'Order Status Updated',
-    message: 'Order ORD-1003 is now marked as shipped.',
-    time: 'Yesterday',
-    read: true,
-  },
-  {
-    id: 5,
-    type: 'account',
-    title: 'Account Update',
-    message: 'Your seller account information was reviewed.',
-    time: '2 days ago',
-    read: true,
-  },
-]
+const getApiErrorMessage = (error, fallback) =>
+  error?.response?.data?.message || fallback
+
+const formatDate = (value) => {
+  if (!value) return 'Date unavailable'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return 'Date unavailable'
+  return date.toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
 
 function SellerNotifications() {
-  const [notifications, setNotifications] = useState(initialNotifications)
+  const queryClient = useQueryClient()
   const [filter, setFilter] = useState('All')
+  const [messageError, setMessageError] = useState('')
 
-  const unreadCount = notifications.filter(
-    notification => !notification.read,
-  ).length
+  const {
+    data,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: ['seller-notifications'],
+    queryFn: getSellerNotifications,
+  })
 
-  const filteredNotifications = notifications.filter(notification => {
-    if (filter === 'Unread') return !notification.read
-    if (filter === 'Read') return notification.read
+  const markReadMutation = useMutation({
+    mutationFn: markSellerNotificationRead,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: ['seller-notifications'],
+      })
+      setMessageError('')
+    },
+    onError: (mutationError) => {
+      setMessageError(
+        getApiErrorMessage(
+          mutationError,
+          'Unable to mark notification as read.',
+        ),
+      )
+    },
+  })
+
+  const markAllMutation = useMutation({
+    mutationFn: markAllSellerNotificationsRead,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: ['seller-notifications'],
+      })
+      setMessageError('')
+    },
+    onError: (mutationError) => {
+      setMessageError(
+        getApiErrorMessage(
+          mutationError,
+          'Unable to mark notifications as read.',
+        ),
+      )
+    },
+  })
+
+  const payload = data?.data
+  const notifications = payload?.notifications || []
+  const unreadCount = payload?.unreadCount || 0
+
+  const filteredNotifications = notifications.filter((notification) => {
+    if (filter === 'Unread') return !notification.is_read
+    if (filter === 'Read') return notification.is_read
     return true
   })
 
-  const markAsRead = id => {
-    setNotifications(prev =>
-      prev.map(notification =>
-        notification.id === id
-          ? { ...notification, read: true }
-          : notification,
-      ),
-    )
-  }
-
-  const markAllAsRead = () => {
-    setNotifications(prev =>
-      prev.map(notification => ({
-        ...notification,
-        read: true,
-      })),
-    )
-  }
-
-  const deleteNotification = id => {
-    setNotifications(prev =>
-      prev.filter(notification => notification.id !== id),
-    )
-  }
-
-  const getIcon = type => {
-    switch (type) {
-      case 'order':
-        return <ShoppingBag size={20} />
-      case 'stock':
-        return <AlertTriangle size={20} />
-      case 'success':
-        return <CheckCircle size={20} />
-      case 'account':
-        return <Package size={20} />
-      default:
-        return <Bell size={20} />
-    }
+  const getIcon = (type) => {
+    if (type === 'order') return <ShoppingBag size={20} />
+    if (type === 'stock') return <AlertTriangle size={20} />
+    if (type === 'success') return <CheckCircle size={20} />
+    return <Bell size={20} />
   }
 
   return (
@@ -119,103 +111,125 @@ function SellerNotifications() {
 
         <button
           className={styles.markAllButton}
-          onClick={markAllAsRead}
-          disabled={unreadCount === 0}
+          onClick={() => markAllMutation.mutate()}
+          disabled={unreadCount === 0 || markAllMutation.isPending}
         >
           <CheckCheck size={18} />
-          Mark All as Read
+          {markAllMutation.isPending ? 'Updating...' : 'Mark All as Read'}
         </button>
       </div>
 
-      <div className={styles.summaryCard}>
-        <div className={styles.summaryIcon}>
-          <Bell size={24} />
+      {messageError && (
+        <div className={styles.errorMessage} role="alert">
+          {messageError}
         </div>
+      )}
 
-        <div>
-          <h2>{unreadCount} Unread Notifications</h2>
-          <p>You have {notifications.length} notifications in total.</p>
+      {isLoading ? (
+        <div className={styles.emptyState}>
+          <Bell size={42} />
+          <h3>Loading Notifications</h3>
         </div>
-      </div>
-
-      <div className={styles.notificationSection}>
-        <div className={styles.sectionHeader}>
-          <h2>All Notifications</h2>
-
-          <div className={styles.filters}>
-            {['All', 'Unread', 'Read'].map(item => (
-              <button
-                key={item}
-                className={`${styles.filterButton} ${
-                  filter === item ? styles.activeFilter : ''
-                }`}
-                onClick={() => setFilter(item)}
-              >
-                {item}
-              </button>
-            ))}
-          </div>
+      ) : isError ? (
+        <div className={styles.emptyState} role="alert">
+          <Bell size={42} />
+          <h3>Unable to Load Notifications</h3>
+          <p>
+            {getApiErrorMessage(error, 'Please try again.')}
+          </p>
+          <button type="button" onClick={() => refetch()}>
+            Try Again
+          </button>
         </div>
-
-        <div className={styles.notificationList}>
-          {filteredNotifications.length > 0 ? (
-            filteredNotifications.map(notification => (
-              <div
-                key={notification.id}
-                className={`${styles.notificationItem} ${
-                  !notification.read ? styles.unread : ''
-                }`}
-              >
-                <div
-                  className={`${styles.notificationIcon} ${
-                    styles[notification.type]
-                  }`}
-                >
-                  {getIcon(notification.type)}
-                </div>
-
-                <div className={styles.notificationContent}>
-                  <div className={styles.titleRow}>
-                    <h3>{notification.title}</h3>
-                    {!notification.read && (
-                      <span className={styles.unreadDot} />
-                    )}
-                  </div>
-
-                  <p>{notification.message}</p>
-                  <span className={styles.time}>{notification.time}</span>
-                </div>
-
-                <div className={styles.actions}>
-                  {!notification.read && (
-                    <button
-                      onClick={() => markAsRead(notification.id)}
-                      title="Mark as read"
-                      aria-label="Mark as read"
-                    >
-                      <CheckCheck size={17} />
-                    </button>
-                  )}
-
-                  <button
-                    onClick={() => deleteNotification(notification.id)}
-                    title="Delete notification"
-                    aria-label="Delete notification"
-                  >
-                    <Trash2 size={17} />
-                  </button>
-                </div>
-              </div>
-            ))
-          ) : (
-            <div className={styles.emptyState}>
-              <Inbox size={42} />
-              <h3>No notifications found</h3>
-              <p>There are no notifications in this section.</p>
+      ) : (
+        <>
+          <div className={styles.summaryCard}>
+            <div className={styles.summaryIcon}>
+              <Bell size={24} />
             </div>
-          )}
-        </div>
-      </div>
+            <div>
+              <h2>{unreadCount} Unread Notifications</h2>
+              <p>You have {payload?.totalCount || 0} notifications in total.</p>
+            </div>
+          </div>
+
+          <div className={styles.notificationSection}>
+            <div className={styles.sectionHeader}>
+              <h2>All Notifications</h2>
+              <div className={styles.filters}>
+                {['All', 'Unread', 'Read'].map((item) => (
+                  <button
+                    key={item}
+                    className={`${styles.filterButton} ${
+                      filter === item ? styles.activeFilter : ''
+                    }`}
+                    onClick={() => setFilter(item)}
+                  >
+                    {item}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={styles.notificationList}>
+              {filteredNotifications.length > 0 ? (
+                filteredNotifications.map((notification) => (
+                  <div
+                    key={notification.notification_id}
+                    className={`${styles.notificationItem} ${
+                      !notification.is_read ? styles.unread : ''
+                    }`}
+                  >
+                    <div
+                      className={`${styles.notificationIcon} ${
+                        styles[notification.type] || ''
+                      }`}
+                    >
+                      {getIcon(notification.type)}
+                    </div>
+
+                    <div className={styles.notificationContent}>
+                      <div className={styles.titleRow}>
+                        <h3>{notification.title}</h3>
+                        {!notification.is_read && (
+                          <span className={styles.unreadDot} />
+                        )}
+                      </div>
+                      <p>{notification.message}</p>
+                      <span className={styles.time}>
+                        {formatDate(notification.created_at)}
+                      </span>
+                    </div>
+
+                    <div className={styles.actions}>
+                      {!notification.is_read && (
+                        <button
+                          onClick={() =>
+                            markReadMutation.mutate(
+                              notification.notification_id,
+                            )
+                          }
+                          disabled={markReadMutation.isPending}
+                          title="Mark as read"
+                          aria-label="Mark as read"
+                        >
+                          <CheckCheck size={17} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className={styles.emptyState}>
+                  <Inbox size={42} />
+                  <h3>No notifications found</h3>
+                  <p>There are no notifications in this section.</p>
+                </div>
+              )}
+            </div>
+          </div>
+        </>
+      )}
     </div>
   )
 }

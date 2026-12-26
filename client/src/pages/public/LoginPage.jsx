@@ -1,7 +1,8 @@
 
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useDispatch } from 'react-redux'
+import { useQueryClient } from '@tanstack/react-query'
 import {
   ShoppingBag,
   Eye,
@@ -16,6 +17,7 @@ import { setUser } from '../../features/auth/authSlice'
 import styles from './LoginPage.module.css'
 
 function LoginPage() {
+  const location = useLocation()
   const [showPassword, setShowPassword] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -24,6 +26,7 @@ function LoginPage() {
 
   const dispatch = useDispatch()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
 
   const handleSubmit = async (event) => {
     event.preventDefault()
@@ -39,6 +42,7 @@ function LoginPage() {
 
       const { token, user } = response
 
+      queryClient.clear()
       localStorage.setItem('token', token)
 
       dispatch(setUser(user))
@@ -112,6 +116,11 @@ function LoginPage() {
           <p className={styles.subtitle}>
             Enter your account details to continue.
           </p>
+          {location.state?.passwordResetSuccess && (
+            <p className={styles.resetSuccess} role="status">
+              {location.state.passwordResetSuccess}
+            </p>
+          )}
 
           <form onSubmit={handleSubmit}>
             <div className={styles.formGroup}>

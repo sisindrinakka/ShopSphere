@@ -1,10 +1,13 @@
-
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
+import {
   Package,
   MapPin,
-  CreditCard,
   CalendarDays,
   CheckCircle,
   Truck,
@@ -13,118 +16,14 @@ import {
   ArrowLeft,
 } from 'lucide-react'
 
+import {
+  cancelOrder as cancelOrderRequest,
+  getOrderDetails,
+} from '../../services/orderService'
+
 import styles from './CustomerOrderDetails.module.css'
 
-const demoOrders = [
-  {
-    id: 'SS1001',
-    date: '2026-12-18',
-    status: 'Delivered',
-    payment: 'Cash on Delivery',
-    address: {
-      name: 'Customer Name',
-      phone: '9876543210',
-      street: '123, Main Road',
-      city: 'Hyderabad',
-      pincode: '500001',
-    },
-    products: [
-      {
-        id: 1,
-        name: 'Samsung Galaxy S25',
-        image: '📱',
-        price: 74999,
-        quantity: 1,
-      },
-    ],
-    subtotal: 74999,
-    delivery: 0,
-    total: 74999,
-  },
-  {
-    id: 'SS1002',
-    date: '2026-12-15',
-    status: 'Shipped',
-    payment: 'Demo Online Payment',
-    address: {
-      name: 'Customer Name',
-      phone: '9876543210',
-      street: '123, Main Road',
-      city: 'Hyderabad',
-      pincode: '500001',
-    },
-    products: [
-      {
-        id: 2,
-        name: 'Running Shoes',
-        image: '👟',
-        price: 1999,
-        quantity: 1,
-      },
-      {
-        id: 3,
-        name: 'Smart Speaker',
-        image: '🔊',
-        price: 1500,
-        quantity: 1,
-      },
-    ],
-    subtotal: 3499,
-    delivery: 0,
-    total: 3499,
-  },
-  {
-    id: 'SS1003',
-    date: '2026-12-12',
-    status: 'Processing',
-    payment: 'Cash on Delivery',
-    address: {
-      name: 'Customer Name',
-      phone: '9876543210',
-      street: '123, Main Road',
-      city: 'Hyderabad',
-      pincode: '500001',
-    },
-    products: [
-      {
-        id: 4,
-        name: 'Table Lamp',
-        image: '💡',
-        price: 1599,
-        quantity: 1,
-      },
-    ],
-    subtotal: 1599,
-    delivery: 0,
-    total: 1599,
-  },
-  {
-    id: 'SS1004',
-    date: '2026-12-08',
-    status: 'Cancelled',
-    payment: 'Cash on Delivery',
-    address: {
-      name: 'Customer Name',
-      phone: '9876543210',
-      street: '123, Main Road',
-      city: 'Hyderabad',
-      pincode: '500001',
-    },
-    products: [
-      {
-        id: 5,
-        name: 'Wireless Headphones',
-        image: '🎧',
-        price: 2499,
-        quantity: 1,
-      },
-    ],
-    subtotal: 2499,
-    delivery: 0,
-    total: 2499,
-  },
-]
-
+const ORDERS_QUERY_KEY = ['orders']
 const progressSteps = [
   { label: 'Order Placed', icon: CheckCircle },
   { label: 'Processing', icon: Package },
@@ -134,18 +33,62 @@ const progressSteps = [
 
 function CustomerOrderDetails() {
   const { orderId } = useParams()
-
-  const [orders, setOrders] = useState(demoOrders)
+  const queryClient = useQueryClient()
   const [showCancelConfirm, setShowCancelConfirm] = useState(false)
 
-  const order = orders.find((item) => item.id === orderId)
+  const isValidOrderId =
+    /^\d+$/.test(orderId || '') && /[1-9]/.test(orderId || '')
 
-  if (!order) {
+  const {
+    data: orderResponse,
+    isLoading,
+    isFetching,
+    isError,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: ['order', orderId],
+    queryFn: () => getOrderDetails(orderId),
+    enabled: isValidOrderId,
+    staleTime: 0,
+  })
+
+  const cancelMutation = useMutation({
+    mutationFn: () => cancelOrderRequest(orderId),
+    onSuccess: async () => {
+      setShowCancelConfirm(false)
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ORDERS_QUERY_KEY }),
+        queryClient.invalidateQueries({ queryKey: ['order', orderId] }),
+      ])
+    },
+  })
+
+  const errorMessage =
+    error?.response?.data?.message ||
+    error?.response?.data?.errors?.[0]?.msg ||
+    'Unable to load this order. Please try again.'
+
+  const formatDate = (dateValue) => {
+    if (!dateValue) return 'Date unavailable'
+
+    const date = new Date(dateValue)
+
+    if (Number.isNaN(date.getTime())) return 'Date unavailable'
+
+    return date.toLocaleDateString('en-IN', {
+      day: '2-digit',
+      month: 'long',
+      year: 'numeric',
+    })
+  }
+
+  if (!isValidOrderId) {
     return (
       <div className={styles.notFound}>
         <Package size={55} />
-        <h2>Order Not Found</h2>
-        <p>We could not find the requested order.</p>
+        <h2>Invalid Order ID</h2>
+        <p>Enter a valid order ID to view its details.</p>
         <Link to="/customer/orders" className={styles.backButton}>
           <ArrowLeft size={17} />
           Back to My Orders
@@ -154,33 +97,69 @@ function CustomerOrderDetails() {
     )
   }
 
-  const statusIndex = {
-    Pending: 0,
-    Processing: 1,
-    Shipped: 2,
-    Delivered: 3,
-  }
-
-  const currentStep = statusIndex[order.status]
-
-  const formatDate = (date) =>
-    new Date(`${date}T00:00:00`).toLocaleDateString('en-IN', {
-      day: '2-digit',
-      month: 'long',
-      year: 'numeric',
-    })
-
-  const cancelOrder = () => {
-    setOrders((previousOrders) =>
-      previousOrders.map((item) =>
-        item.id === order.id
-          ? { ...item, status: 'Cancelled' }
-          : item,
-      ),
+  if (isLoading) {
+    return (
+      <div className={styles.notFound}>
+        <Package size={55} />
+        <h2>Loading Order Details</h2>
+        <p>Please wait while we retrieve this order.</p>
+      </div>
     )
-
-    setShowCancelConfirm(false)
   }
+
+  if (isError) {
+    return (
+      <div className={styles.notFound}>
+        <Package size={55} />
+        <h2>Unable to Load Order</h2>
+        <p>{errorMessage}</p>
+        <button
+          type="button"
+          className={styles.backButton}
+          onClick={() => refetch()}
+        >
+          Try Again
+        </button>
+        <Link to="/customer/orders" className={styles.backLink}>
+          <ArrowLeft size={17} />
+          Back to My Orders
+        </Link>
+      </div>
+    )
+  }
+
+  const order = orderResponse?.data
+
+  if (!order) {
+    return (
+      <div className={styles.notFound}>
+        <Package size={55} />
+        <h2>Order Not Found</h2>
+        <p>We could not find an order matching this ID.</p>
+        <Link to="/customer/orders" className={styles.backButton}>
+          <ArrowLeft size={17} />
+          Back to My Orders
+        </Link>
+      </div>
+    )
+  }
+
+  const orderStatus = String(order.order_status || '').toLowerCase()
+  const statusLabel = orderStatus
+    ? orderStatus.charAt(0).toUpperCase() + orderStatus.slice(1)
+    : 'Unknown'
+  const statusIndex = {
+    pending: 0,
+    processing: 1,
+    shipped: 2,
+    delivered: 3,
+  }
+  const currentStep = statusIndex[orderStatus]
+  const orderItems = Array.isArray(order.items) ? order.items : []
+  const cancelErrorMessage =
+    cancelMutation.error?.response?.data?.message ||
+    cancelMutation.error?.response?.data?.errors?.[0]?.msg ||
+    'Unable to cancel this order. Please try again.'
 
   return (
     <div className={styles.detailsPage}>
@@ -192,15 +171,15 @@ function CustomerOrderDetails() {
       <div className={styles.pageHeader}>
         <div>
           <h1>Order Details</h1>
-          <p>Order #{order.id}</p>
+          <p>Order #{order.order_id}</p>
         </div>
 
         <span
           className={`${styles.status} ${
-            styles[order.status.toLowerCase()]
+            styles[orderStatus] || ''
           }`}
         >
-          {order.status}
+          {statusLabel}
         </span>
       </div>
 
@@ -210,7 +189,7 @@ function CustomerOrderDetails() {
             <CalendarDays size={20} />
             <div>
               <span>Order Date</span>
-              <strong>{formatDate(order.date)}</strong>
+              <strong>{formatDate(order.created_at)}</strong>
             </div>
           </div>
 
@@ -218,13 +197,13 @@ function CustomerOrderDetails() {
             <Package size={20} />
             <div>
               <span>Order ID</span>
-              <strong>#{order.id}</strong>
+              <strong>#{order.order_id}</strong>
             </div>
           </div>
         </div>
       </section>
 
-      {order.status !== 'Cancelled' && (
+      {currentStep !== undefined && (
         <section className={styles.infoCard}>
           <h2>Order Tracking</h2>
 
@@ -253,7 +232,7 @@ function CustomerOrderDetails() {
         </section>
       )}
 
-      {order.status === 'Cancelled' && (
+      {orderStatus === 'cancelled' && (
         <section className={styles.cancelledMessage}>
           <XCircle size={24} />
           <div>
@@ -270,23 +249,31 @@ function CustomerOrderDetails() {
         </h2>
 
         <div className={styles.productList}>
-          {order.products.map((product) => (
-            <div className={styles.productItem} key={product.id}>
-              <div className={styles.productImage}>{product.image}</div>
+          {orderItems.length === 0 ? (
+            <p className={styles.emptyItems}>
+              No product details are available for this order.
+            </p>
+          ) : (
+            orderItems.map((item) => (
+              <div className={styles.productItem} key={item.order_item_id}>
+                <div className={styles.productImage}>
+                  <Package size={28} />
+                </div>
 
-              <div className={styles.productInfo}>
-                <h3>{product.name}</h3>
-                <p>Quantity: {product.quantity}</p>
-                <span>
-                  ₹{product.price.toLocaleString('en-IN')} each
-                </span>
+                <div className={styles.productInfo}>
+                  <h3>{item.product_name}</h3>
+                  <p>Quantity: {item.quantity}</p>
+                  <span>
+                    ₹{Number(item.unit_price).toLocaleString('en-IN')} each
+                  </span>
+                </div>
+
+                <strong>
+                  ₹{Number(item.subtotal).toLocaleString('en-IN')}
+                </strong>
               </div>
-
-              <strong>
-                ₹{(product.price * product.quantity).toLocaleString('en-IN')}
-              </strong>
-            </div>
-          ))}
+            ))
+          )}
         </div>
       </section>
 
@@ -297,57 +284,33 @@ function CustomerOrderDetails() {
             Delivery Address
           </h2>
 
-          <h3>{order.address.name}</h3>
-          <p>{order.address.street}</p>
-          <p>
-            {order.address.city} - {order.address.pincode}
+          <p className={styles.shippingAddress}>
+            {order.shipping_address || 'Shipping address unavailable'}
           </p>
-          <p>Phone: {order.address.phone}</p>
         </section>
 
         <section className={styles.infoCard}>
-          <h2>
-            <CreditCard size={21} />
-            Payment Information
-          </h2>
+          <h2>Price Summary</h2>
 
-          <p className={styles.paymentLabel}>Payment Method</p>
-          <strong>{order.payment}</strong>
-          <p className={styles.demoNote}>
-            Demo payment information. No real payment was processed.
-          </p>
+          <div className={styles.totalRow}>
+            <strong>Total Amount</strong>
+            <strong>
+              ₹{Number(order.total_amount).toLocaleString('en-IN')}
+            </strong>
+          </div>
         </section>
       </div>
 
-      <section className={styles.infoCard}>
-        <h2>Price Summary</h2>
-
-        <div className={styles.priceRow}>
-          <span>Subtotal</span>
-          <span>₹{order.subtotal.toLocaleString('en-IN')}</span>
-        </div>
-
-        <div className={styles.priceRow}>
-          <span>Delivery Charge</span>
-          <span>
-            {order.delivery === 0
-              ? 'Free'
-              : `₹${order.delivery.toLocaleString('en-IN')}`}
-          </span>
-        </div>
-
-        <div className={styles.totalRow}>
-          <strong>Total Amount</strong>
-          <strong>₹{order.total.toLocaleString('en-IN')}</strong>
-        </div>
-      </section>
-
-      {['Pending', 'Processing'].includes(order.status) && (
+      {orderStatus === 'pending' && (
         <div className={styles.cancelSection}>
           <button
             type="button"
             className={styles.cancelButton}
-            onClick={() => setShowCancelConfirm(true)}
+            onClick={() => {
+              cancelMutation.reset()
+              setShowCancelConfirm(true)
+            }}
+            disabled={isFetching || cancelMutation.isPending}
           >
             <XCircle size={17} />
             Cancel Order
@@ -361,14 +324,20 @@ function CustomerOrderDetails() {
             <Clock size={35} />
             <h2>Cancel This Order?</h2>
             <p>
-              Are you sure you want to cancel order #{order.id}?
+              Only pending orders can be cancelled. Are you sure you want to
+              cancel order #{order.order_id}?
             </p>
+
+            {cancelMutation.isError && (
+              <p className={styles.cancelError}>{cancelErrorMessage}</p>
+            )}
 
             <div className={styles.modalButtons}>
               <button
                 type="button"
                 className={styles.keepButton}
                 onClick={() => setShowCancelConfirm(false)}
+                disabled={cancelMutation.isPending}
               >
                 Keep Order
               </button>
@@ -376,9 +345,10 @@ function CustomerOrderDetails() {
               <button
                 type="button"
                 className={styles.confirmCancelButton}
-                onClick={cancelOrder}
+                onClick={() => cancelMutation.mutate()}
+                disabled={cancelMutation.isPending}
               >
-                Yes, Cancel
+                {cancelMutation.isPending ? 'Cancelling...' : 'Yes, Cancel'}
               </button>
             </div>
           </div>

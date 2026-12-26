@@ -66,6 +66,45 @@
   cursor: pointer;
 }
 
+.addressState {
+  min-height: 180px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  padding: 20px;
+  color: #475569;
+  text-align: center;
+  background: #ffffff;
+  border: 1px solid #d8e0e9;
+  border-radius: 12px;
+  font-size: 13px;
+}
+
+.loadError {
+  color: #b91c1c;
+  border-color: #fecaca;
+  background: #fef2f2;
+}
+
+.retryButton {
+  min-height: 38px;
+  padding: 8px 13px;
+  color: #ffffff;
+  background: #0866e8;
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.retryButton:hover {
+  background: #0754bd;
+}
+
 .addressGrid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -157,11 +196,6 @@
 .cardActions button.deleteAction {
   color: #dc2626;
   background: #fee2e2;
-}
-
-.cardActions button.defaultAction {
-  color: #15803d;
-  background: #dcfce7;
 }
 
 .emptyState {
@@ -268,17 +302,22 @@
   border-color: #0866e8;
 }
 
-.defaultCheckbox {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin-top: 20px;
-  color: #475569;
-  font-size: 12px;
+.cardActions button:disabled,
+.saveButton:disabled,
+.cancelButton:disabled,
+.deleteButton:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
 }
 
-.defaultCheckbox input {
-  accent-color: #0866e8;
+.formError {
+  padding: 11px 13px;
+  margin-top: 16px;
+  color: #b91c1c;
+  background: #fef2f2;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 .modalActions {

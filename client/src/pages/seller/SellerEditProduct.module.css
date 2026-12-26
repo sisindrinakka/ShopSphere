@@ -135,6 +135,45 @@
   background: #0756c7;
 }
 
+.saveButton:disabled {
+  background: #94a3b8;
+  cursor: not-allowed;
+}
+
+.emptyState {
+  min-height: 260px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 30px;
+  border: 1px solid #d5dce5;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #64748b;
+  text-align: center;
+}
+
+.emptyState h2 {
+  margin: 0;
+  color: #071426;
+}
+
+.emptyState p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.successMessage {
+  margin-bottom: 22px;
+  padding: 13px 15px;
+  border-radius: 7px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 14px;
+}
+
 @media (max-width: 650px) {
   .form {
     padding: 20px 16px;

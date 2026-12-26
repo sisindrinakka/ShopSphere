@@ -1,5 +1,6 @@
 
 import pool from '../config/db.js'
+import { createSellerNotification } from './notificationModel.js'
 
 export const getProducts = async (
   limit,
@@ -10,7 +11,7 @@ export const getProducts = async (
   sort,
   categoryId
 ) => {
-  const conditions = []
+  const conditions = ['is_active = TRUE']
   const values = []
 
   if (search) {
@@ -63,7 +64,7 @@ export const getProductsCount = async (
   maxPrice,
   categoryId
 ) => {
-  const conditions = []
+  const conditions = ['is_active = TRUE']
   const values = []
 
   if (search) {
@@ -168,30 +169,102 @@ export const updateProduct = async (
   stockQuantity,
   imageUrl
 ) => {
-  const [result] = await pool.execute(
-    `UPDATE products
-     SET
-       category_id = ?,
-       product_name = ?,
-       description = ?,
-       price = ?,
-       stock_quantity = ?,
-       image_url = ?
-     WHERE product_id = ?
-     AND seller_id = ?`,
-    [
-      categoryId,
-      productName,
-      description,
-      price,
-      stockQuantity,
-      imageUrl,
-      productId,
-      sellerId
-    ]
-  )
+  const connection = await pool.getConnection()
 
-  return result.affectedRows
+  try {
+    await connection.beginTransaction()
+
+    const [existing] = await connection.execute(
+      `SELECT product_name, stock_quantity
+       FROM products
+       WHERE product_id = ?
+         AND seller_id = ?
+       FOR UPDATE`,
+      [productId, sellerId]
+    )
+
+    if (existing.length === 0) {
+      await connection.rollback()
+      return 0
+    }
+
+    const previousStock = Number(existing[0].stock_quantity)
+    const nextStock = Number(stockQuantity)
+    const [result] = await connection.execute(
+      `UPDATE products
+       SET
+         category_id = ?,
+         product_name = ?,
+         description = ?,
+         price = ?,
+         stock_quantity = ?,
+         image_url = ?
+       WHERE product_id = ?
+         AND seller_id = ?`,
+      [
+        categoryId,
+        productName,
+        description,
+        price,
+        nextStock,
+        imageUrl,
+        productId,
+        sellerId
+      ]
+    )
+
+    if (result.affectedRows !== 1) {
+      await connection.rollback()
+      return 0
+    }
+
+    if (previousStock !== 0 && nextStock === 0) {
+      await createSellerNotification(
+        connection,
+        sellerId,
+        'stock',
+        'Out of Stock',
+        `${existing[0].product_name} is now out of stock.`,
+        'product_out_stock',
+        productId
+      )
+    } else if (
+      previousStock >= 5 &&
+      nextStock > 0 &&
+      nextStock < 5
+    ) {
+      await createSellerNotification(
+        connection,
+        sellerId,
+        'stock',
+        'Low Stock Alert',
+        `${existing[0].product_name} has ${nextStock} unit${nextStock === 1 ? '' : 's'} remaining.`,
+        'product_low_stock',
+        productId
+      )
+    } else if (
+      (previousStock === 0 || previousStock < 5) &&
+      nextStock >= 5
+    ) {
+      await createSellerNotification(
+        connection,
+        sellerId,
+        'stock',
+        'Stock Restored',
+        `${existing[0].product_name} has been restocked to ${nextStock} units.`,
+        'product_restock',
+        productId
+      )
+    }
+
+    await connection.commit()
+    return result.affectedRows
+  } catch (error) {
+    await connection.rollback()
+    throw error
+  } finally {
+    connection.release()
+  }
 }
 
 
@@ -206,6 +279,36 @@ export const deleteProduct = async (productId, sellerId) => {
   )
 
   return result.affectedRows
+}
+
+export const reactivateProduct = async (productId, sellerId) => {
+  const [inactiveProduct] = await pool.execute(
+    `SELECT product_id
+     FROM products
+     WHERE product_id = ?
+       AND seller_id = ?
+       AND is_active = FALSE`,
+    [productId, sellerId]
+  )
+
+  if (inactiveProduct.length === 0) {
+    return { status: 'not_inactive_or_not_owned' }
+  }
+
+  const [result] = await pool.execute(
+    `UPDATE products
+     SET is_active = TRUE
+     WHERE product_id = ?
+       AND seller_id = ?
+       AND is_active = FALSE`,
+    [productId, sellerId]
+  )
+
+  if (result.affectedRows !== 1) {
+    return { status: 'not_inactive_or_not_owned' }
+  }
+
+  return { status: 'reactivated' }
 }
 
 

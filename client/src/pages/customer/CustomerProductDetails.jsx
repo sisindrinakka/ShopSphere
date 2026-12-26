@@ -21,20 +21,13 @@ import {
 
 import styles from './CustomerProductDetails.module.css'
 import { getProductById } from '../../services/productService'
+import { getCategories } from '../../services/categoryService'
 import {
   getWishlist,
   addWishlistItem,
   removeWishlistItem,
 } from '../../services/wishlistService'
 import { addCartItem } from '../../services/cartService'
-
-const categoryNames = {
-  1: 'Electronics',
-  2: 'Fashion',
-  3: 'Home & Kitchen',
-  4: 'Books',
-  5: 'Sports',
-}
 
 function CustomerProductDetails() {
   const { productId } = useParams()
@@ -54,6 +47,12 @@ function CustomerProductDetails() {
   })
 
   const product = data?.product
+  const { data: categoryData } = useQuery({
+    queryKey: ['categories'],
+    queryFn: getCategories,
+    enabled: Boolean(product),
+  })
+  const categories = categoryData?.categories || []
 
   const { data: wishlistData } = useQuery({
     queryKey: ['wishlist'],
@@ -204,7 +203,10 @@ function CustomerProductDetails() {
 
         <div className={styles.productInfo}>
           <span className={styles.category}>
-            {categoryNames[product.category_id] || 'Other'}
+            {categories.find(
+              (category) =>
+                Number(category.category_id) === Number(product.category_id),
+            )?.category_name || 'Other'}
           </span>
 
           <h1>{product.product_name}</h1>

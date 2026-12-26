@@ -1,5 +1,6 @@
 
 import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   MapPin,
   Plus,
@@ -12,51 +13,128 @@ import {
   Save,
 } from 'lucide-react'
 
+import {
+  addAddress,
+  deleteAddress,
+  getAddresses,
+  updateAddress,
+} from '../../services/addressService'
 import styles from './CustomerAddresses.module.css'
 
-const initialAddresses = [
-  {
-    id: 1,
-    name: 'Customer Name',
-    phone: '9876543210',
-    type: 'Home',
-    street: '123, Main Road',
-    city: 'Hyderabad',
-    state: 'Telangana',
-    pincode: '500001',
-    isDefault: true,
-  },
-  {
-    id: 2,
-    name: 'Customer Name',
-    phone: '9876543210',
-    type: 'Work',
-    street: 'Tech Park, Hitech City',
-    city: 'Hyderabad',
-    state: 'Telangana',
-    pincode: '500081',
-    isDefault: false,
-  },
-]
+const ADDRESS_QUERY_KEY = ['addresses']
 
 const emptyAddress = {
   name: '',
   phone: '',
-  type: 'Home',
-  street: '',
+  addressLine1: '',
+  addressLine2: '',
   city: '',
   state: '',
   pincode: '',
-  isDefault: false,
+  country: 'India',
+}
+
+const getApiErrorMessage = (error, fallback) =>
+  error?.response?.data?.message ||
+  error?.response?.data?.errors?.[0]?.msg ||
+  error?.message ||
+  fallback
+
+const getAddressTypeLabel = (addressType) => {
+  if (addressType === 'office' || addressType === 'work') return 'Work'
+  if (addressType === 'other') return 'Other'
+  return 'Home'
+}
+
+const ensureSuccessfulResponse = (response, fallback) => {
+  if (response?.success !== true) {
+    throw new Error(response?.message || fallback)
+  }
+
+  return response
 }
 
 function CustomerAddresses() {
-  const [addresses, setAddresses] = useState(initialAddresses)
+  const queryClient = useQueryClient()
+  const {
+    data: addressResponse,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: ADDRESS_QUERY_KEY,
+    queryFn: getAddresses,
+  })
+  const addresses = addressResponse?.data || []
   const [formData, setFormData] = useState(emptyAddress)
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [editingId, setEditingId] = useState(null)
   const [deleteId, setDeleteId] = useState(null)
   const [message, setMessage] = useState('')
+  const [formError, setFormError] = useState('')
+  const [deleteError, setDeleteError] = useState('')
+
+  const createAddressMutation = useMutation({
+    mutationFn: async (addressData) =>
+      ensureSuccessfulResponse(
+        await addAddress(addressData),
+        'Unable to add this address.',
+      ),
+    onSuccess: async (response) => {
+      await queryClient.invalidateQueries({ queryKey: ADDRESS_QUERY_KEY })
+      setIsFormOpen(false)
+      setEditingId(null)
+      setFormData(emptyAddress)
+      setFormError('')
+      setMessage(response.message || 'Address added successfully.')
+    },
+    onError: (requestError) => {
+      setFormError(
+        getApiErrorMessage(requestError, 'Unable to add this address.'),
+      )
+    },
+  })
+
+  const updateAddressMutation = useMutation({
+    mutationFn: async ({ addressId, addressData }) =>
+      ensureSuccessfulResponse(
+        await updateAddress(addressId, addressData),
+        'Unable to update this address.',
+      ),
+    onSuccess: async (response) => {
+      await queryClient.invalidateQueries({ queryKey: ADDRESS_QUERY_KEY })
+      setIsFormOpen(false)
+      setEditingId(null)
+      setFormData(emptyAddress)
+      setFormError('')
+      setMessage(response.message || 'Address updated successfully.')
+    },
+    onError: (requestError) => {
+      setFormError(
+        getApiErrorMessage(requestError, 'Unable to update this address.'),
+      )
+    },
+  })
+
+  const deleteAddressMutation = useMutation({
+    mutationFn: async (addressId) =>
+      ensureSuccessfulResponse(
+        await deleteAddress(addressId),
+        'Unable to delete this address.',
+      ),
+    onSuccess: async (response) => {
+      await queryClient.invalidateQueries({ queryKey: ADDRESS_QUERY_KEY })
+      setDeleteId(null)
+      setDeleteError('')
+      setMessage(response.message || 'Address deleted successfully.')
+    },
+    onError: (requestError) => {
+      setDeleteError(
+        getApiErrorMessage(requestError, 'Unable to delete this address.'),
+      )
+    },
+  })
 
   const handleChange = (event) => {
     const { name, value, type, checked } = event.target
@@ -65,6 +143,7 @@ function CustomerAddresses() {
       ...previous,
       [name]: type === 'checkbox' ? checked : value,
     }))
+    setFormError('')
   }
 
   const openAddForm = () => {
@@ -72,95 +151,68 @@ function CustomerAddresses() {
     setEditingId(null)
     setIsFormOpen(true)
     setMessage('')
+    setFormError('')
   }
 
   const openEditForm = (address) => {
-    setFormData({ ...address })
-    setEditingId(address.id)
+    setFormData({
+      name: address.recipient_name || '',
+      phone: address.phone || '',
+      addressLine1: address.address_line1 || '',
+      addressLine2: address.address_line2 || '',
+      city: address.city || '',
+      state: address.state || '',
+      pincode: String(address.postal_code || ''),
+      country: address.country || 'India',
+    })
+    setEditingId(address.address_id)
     setIsFormOpen(true)
     setMessage('')
+    setFormError('')
   }
 
   const closeForm = () => {
     setIsFormOpen(false)
     setEditingId(null)
     setFormData(emptyAddress)
+    setFormError('')
   }
 
   const handleSubmit = (event) => {
     event.preventDefault()
 
-    if (!/^[6-9]\d{9}$/.test(formData.phone)) {
-      setMessage('Please enter a valid 10-digit phone number.')
+    if (!/^[6-9]\d{9}$/.test(formData.phone.trim())) {
+      setFormError('Please enter a valid 10-digit phone number.')
       return
     }
 
-    if (!/^\d{6}$/.test(formData.pincode)) {
-      setMessage('Please enter a valid 6-digit PIN code.')
+    if (!/^\d{6}$/.test(formData.pincode.trim())) {
+      setFormError('Please enter a valid 6-digit PIN code.')
       return
     }
 
-    if (editingId) {
-      setAddresses((previous) =>
-        previous.map((address) =>
-          address.id === editingId
-            ? { ...formData, id: editingId }
-            : address,
-        ),
-      )
-      setMessage('Address updated successfully!')
+    setFormError('')
+    setMessage('')
+    const addressData = {
+      recipientName: formData.name.trim(),
+      phone: formData.phone.trim(),
+      addressLine1: formData.addressLine1.trim(),
+      addressLine2: formData.addressLine2.trim(),
+      city: formData.city.trim(),
+      state: formData.state.trim(),
+      postalCode: formData.pincode.trim(),
+      country: formData.country,
+    }
+
+    if (editingId !== null) {
+      updateAddressMutation.mutate({ addressId: editingId, addressData })
     } else {
-      const newAddress = {
-        ...formData,
-        id: Date.now(),
-      }
-
-      setAddresses((previous) => [...previous, newAddress])
-      setMessage('Address added successfully!')
+      createAddressMutation.mutate(addressData)
     }
-
-    if (formData.isDefault) {
-      setAddresses((previous) =>
-        previous.map((address) => ({
-          ...address,
-          isDefault:
-            address.id === (editingId || addresses.length + 1) ||
-            address.id === Date.now(),
-        })),
-      )
-    }
-
-    setIsFormOpen(false)
-    setEditingId(null)
-    setFormData(emptyAddress)
   }
 
-  const handleDelete = () => {
-    const updatedAddresses = addresses.filter(
-      (address) => address.id !== deleteId,
-    )
-
-    if (
-      addresses.find((address) => address.id === deleteId)?.isDefault &&
-      updatedAddresses.length > 0
-    ) {
-      updatedAddresses[0].isDefault = true
-    }
-
-    setAddresses(updatedAddresses)
-    setDeleteId(null)
-    setMessage('Address deleted successfully!')
-  }
-
-  const setDefaultAddress = (id) => {
-    setAddresses((previous) =>
-      previous.map((address) => ({
-        ...address,
-        isDefault: address.id === id,
-      })),
-    )
-    setMessage('Default address updated successfully!')
-  }
+  const isSavingAddress =
+    createAddressMutation.isPending || updateAddressMutation.isPending
 
   return (
     <div className={styles.addressPage}>
@@ -181,7 +233,11 @@ function CustomerAddresses() {
       </div>
 
       {message && (
-        <div className={styles.message}>
+        <div
+          className={styles.message}
+          role="status"
+          aria-live="polite"
+        >
           {message}
           <button
             type="button"
@@ -193,7 +249,27 @@ function CustomerAddresses() {
         </div>
       )}
 
-      {addresses.length === 0 ? (
+      {isLoading ? (
+        <div className={styles.addressState} aria-live="polite">
+          Loading your saved addresses...
+        </div>
+      ) : isError ? (
+        <div
+          className={`${styles.addressState} ${styles.loadError}`}
+          role="alert"
+        >
+          <p>
+            {getApiErrorMessage(error, 'Unable to load your addresses.')}
+          </p>
+          <button
+            type="button"
+            className={styles.retryButton}
+            onClick={() => refetch()}
+          >
+            Try again
+          </button>
+        </div>
+      ) : addresses.length === 0 ? (
         <div className={styles.emptyState}>
           <MapPin size={55} />
           <h2>No Saved Addresses</h2>
@@ -211,18 +287,21 @@ function CustomerAddresses() {
       ) : (
         <div className={styles.addressGrid}>
           {addresses.map((address) => (
-            <article className={styles.addressCard} key={address.id}>
+            <article
+              className={styles.addressCard}
+              key={address.address_id}
+            >
               <div className={styles.cardHeader}>
                 <div className={styles.addressType}>
-                  {address.type === 'Home' ? (
+                  {getAddressTypeLabel(address.address_type) === 'Home' ? (
                     <Home size={19} />
                   ) : (
                     <Briefcase size={19} />
                   )}
-                  <strong>{address.type}</strong>
+                  <strong>{getAddressTypeLabel(address.address_type)}</strong>
                 </div>
 
-                {address.isDefault && (
+                {address.is_default && (
                   <span className={styles.defaultBadge}>
                     <Star size={13} />
                     Default
@@ -231,18 +310,20 @@ function CustomerAddresses() {
               </div>
 
               <div className={styles.addressDetails}>
-                <h3>{address.name}</h3>
-                <p>{address.street}</p>
+                <h3>{address.recipient_name}</h3>
+                <p>{address.address_line1}</p>
+                {address.address_line2 && <p>{address.address_line2}</p>}
                 <p>
-                  {address.city}, {address.state}
+                  {address.city}, {address.state} - {address.postal_code}
                 </p>
-                <p>PIN: {address.pincode}</p>
+                {address.country && <p>{address.country}</p>}
                 <p>Phone: {address.phone}</p>
               </div>
 
               <div className={styles.cardActions}>
                 <button
                   type="button"
+                  disabled={deleteAddressMutation.isPending}
                   onClick={() => openEditForm(address)}
                 >
                   <Pencil size={15} />
@@ -252,21 +333,15 @@ function CustomerAddresses() {
                 <button
                   type="button"
                   className={styles.deleteAction}
-                  onClick={() => setDeleteId(address.id)}
+                  disabled={deleteAddressMutation.isPending}
+                  onClick={() => {
+                    setDeleteId(address.address_id)
+                    setDeleteError('')
+                  }}
                 >
                   <Trash2 size={15} />
                   Delete
                 </button>
-
-                {!address.isDefault && (
-                  <button
-                    type="button"
-                    className={styles.defaultAction}
-                    onClick={() => setDefaultAddress(address.id)}
-                  >
-                    Set Default
-                  </button>
-                )}
               </div>
             </article>
           ))}
@@ -278,13 +353,14 @@ function CustomerAddresses() {
           <div className={styles.formModal}>
             <div className={styles.modalHeader}>
               <h2>
-                {editingId ? 'Edit Address' : 'Add New Address'}
+                {editingId !== null ? 'Edit Address' : 'Add New Address'}
               </h2>
 
               <button
                 type="button"
                 onClick={closeForm}
                 aria-label="Close form"
+                disabled={isSavingAddress}
               >
                 <X size={20} />
               </button>
@@ -319,27 +395,25 @@ function CustomerAddresses() {
                 </div>
 
                 <div className={styles.formGroup}>
-                  <label htmlFor="type">Address Type</label>
-                  <select
-                    id="type"
-                    name="type"
-                    value={formData.type}
-                    onChange={handleChange}
-                  >
-                    <option value="Home">Home</option>
-                    <option value="Work">Work</option>
-                  </select>
-                </div>
-
-                <div className={styles.formGroup}>
                   <label htmlFor="street">Street Address</label>
                   <input
                     id="street"
-                    name="street"
-                    value={formData.street}
+                    name="addressLine1"
+                    value={formData.addressLine1}
                     onChange={handleChange}
                     placeholder="House number, street"
                     required
+                  />
+                </div>
+
+                <div className={styles.formGroup}>
+                  <label htmlFor="addressLine2">Address Line 2 (Optional)</label>
+                  <input
+                    id="addressLine2"
+                    name="addressLine2"
+                    value={formData.addressLine2}
+                    onChange={handleChange}
+                    placeholder="Apartment, landmark"
                   />
                 </div>
 
@@ -382,28 +456,33 @@ function CustomerAddresses() {
                 </div>
               </div>
 
-              <label className={styles.defaultCheckbox}>
-                <input
-                  type="checkbox"
-                  name="isDefault"
-                  checked={formData.isDefault}
-                  onChange={handleChange}
-                />
-                Set as default delivery address
-              </label>
+              {formError && (
+                <div className={styles.formError} role="alert">
+                  {formError}
+                </div>
+              )}
 
               <div className={styles.modalActions}>
                 <button
                   type="button"
                   className={styles.cancelButton}
                   onClick={closeForm}
+                  disabled={isSavingAddress}
                 >
                   Cancel
                 </button>
 
-                <button type="submit" className={styles.saveButton}>
+                <button
+                  type="submit"
+                  className={styles.saveButton}
+                  disabled={isSavingAddress}
+                >
                   <Save size={16} />
-                  {editingId ? 'Update Address' : 'Save Address'}
+                  {isSavingAddress
+                    ? 'Saving...'
+                    : editingId !== null
+                      ? 'Update Address'
+                      : 'Save Address'}
                 </button>
               </div>
             </form>
@@ -418,11 +497,21 @@ function CustomerAddresses() {
             <h2>Delete Address?</h2>
             <p>Are you sure you want to delete this saved address?</p>
 
+            {deleteError && (
+              <div className={styles.formError} role="alert">
+                {deleteError}
+              </div>
+            )}
+
             <div className={styles.modalActions}>
               <button
                 type="button"
                 className={styles.cancelButton}
-                onClick={() => setDeleteId(null)}
+                disabled={deleteAddressMutation.isPending}
+                onClick={() => {
+                  setDeleteId(null)
+                  setDeleteError('')
+                }}
               >
                 Keep Address
               </button>
@@ -430,9 +519,10 @@ function CustomerAddresses() {
               <button
                 type="button"
                 className={styles.deleteButton}
-                onClick={handleDelete}
+                disabled={deleteAddressMutation.isPending}
+                onClick={() => deleteAddressMutation.mutate(deleteId)}
               >
-                Yes, Delete
+                {deleteAddressMutation.isPending ? 'Deleting...' : 'Yes, Delete'}
               </button>
             </div>
           </div>

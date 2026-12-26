@@ -41,6 +41,58 @@
   background: #0756c7;
 }
 
+.downloadButton:disabled {
+  background: #94a3b8;
+  cursor: not-allowed;
+}
+
+.filterControls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.filterControls input,
+.filterControls select {
+  height: 38px;
+  padding: 8px 10px;
+  border: 1px solid #d5dce5;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #475569;
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.reportState {
+  min-height: 150px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 25px;
+  padding: 20px;
+  border: 1px solid #edf0f4;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #64748b;
+  text-align: center;
+  font-size: 13px;
+}
+
+.reportState button {
+  padding: 9px 13px;
+  border: none;
+  border-radius: 7px;
+  background: #0866e8;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
 .statsGrid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);

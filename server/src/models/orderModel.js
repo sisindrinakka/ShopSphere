@@ -1,5 +1,6 @@
 
 import pool from '../config/db.js'
+import { createSellerNotification } from './notificationModel.js'
 
 // Create customer order using a MySQL transaction
 export const createOrder = async (userId, addressId) => {
@@ -138,6 +139,16 @@ export const createOrder = async (userId, addressId) => {
 
       const sellerOrderId = sellerOrderResult.insertId
 
+      await createSellerNotification(
+        connection,
+        sellerId,
+        'order',
+        'New Order Received',
+        `You received a new order for ${sellerGroup.items.length} product type${sellerGroup.items.length === 1 ? '' : 's'}.`,
+        'seller_order',
+        sellerOrderId
+      )
+
       for (const item of sellerGroup.items) {
         // Insert order item
         await connection.execute(
@@ -178,6 +189,31 @@ export const createOrder = async (userId, addressId) => {
         if (stockResult.affectedRows !== 1) {
           throw new Error(
             `Unable to update stock for ${item.product_name}`
+          )
+        }
+
+        const remainingStock =
+          Number(item.stock_quantity) - Number(item.quantity)
+
+        if (remainingStock === 0) {
+          await createSellerNotification(
+            connection,
+            sellerId,
+            'stock',
+            'Out of Stock',
+            `${item.product_name} is now out of stock.`,
+            'product_out_stock',
+            item.product_id
+          )
+        } else if (remainingStock > 0 && remainingStock < 5) {
+          await createSellerNotification(
+            connection,
+            sellerId,
+            'stock',
+            'Low Stock Alert',
+            `${item.product_name} has ${remainingStock} unit${remainingStock === 1 ? '' : 's'} remaining.`,
+            'product_low_stock',
+            item.product_id
           )
         }
       }
@@ -313,12 +349,42 @@ export const cancelCustomerOrder = async (userId, orderId) => {
 
     // 4. Restore product stock
     for (const item of items) {
+      const [productBefore] = await connection.execute(
+        `SELECT p.seller_id, p.product_name, p.stock_quantity
+         FROM products p
+         WHERE p.product_id = ?
+         FOR UPDATE`,
+        [item.product_id]
+      )
+
+      if (productBefore.length === 0) {
+        continue
+      }
+
+      const previousStock = Number(productBefore[0].stock_quantity)
       await connection.execute(
         `UPDATE products
          SET stock_quantity = stock_quantity + ?
          WHERE product_id = ?`,
         [item.quantity, item.product_id]
       )
+
+      const nextStock = previousStock + Number(item.quantity)
+
+      if (
+        (previousStock === 0 || previousStock < 5) &&
+        nextStock >= 5
+      ) {
+        await createSellerNotification(
+          connection,
+          productBefore[0].seller_id,
+          'stock',
+          'Stock Restored',
+          `${productBefore[0].product_name} has been restocked to ${nextStock} units after order cancellation.`,
+          'product_restock_cancellation',
+          item.product_id
+        )
+      }
     }
 
     // 5. Cancel main order
@@ -381,6 +447,51 @@ export const getSellerOrders = async (sellerId) => {
   return orders
 }
 
+export const getSellerOrderDetails = async (
+  sellerId,
+  sellerOrderId
+) => {
+  const [orders] = await pool.execute(
+    `SELECT
+       so.seller_order_id,
+       so.order_id,
+       so.subtotal,
+       so.seller_order_status,
+       so.created_at,
+       o.shipping_address,
+       o.order_status,
+       o.created_at AS order_created_at
+     FROM seller_orders so
+     INNER JOIN orders o
+       ON so.order_id = o.order_id
+     WHERE so.seller_order_id = ?
+       AND so.seller_id = ?`,
+    [sellerOrderId, sellerId]
+  )
+
+  if (orders.length === 0) {
+    return null
+  }
+
+  const [items] = await pool.execute(
+    `SELECT
+       oi.order_item_id,
+       oi.product_id,
+       oi.product_name,
+       oi.unit_price,
+       oi.quantity,
+       oi.subtotal
+     FROM order_items oi
+     WHERE oi.seller_order_id = ?`,
+    [sellerOrderId]
+  )
+
+  return {
+    ...orders[0],
+    items
+  }
+}
+
 // Update the status of a seller's order
 
 export const updateSellerOrderStatus = async (
@@ -428,6 +539,16 @@ export const updateSellerOrderStatus = async (
       [newStatus, sellerOrderId, sellerId]
     )
 
+    await createSellerNotification(
+      connection,
+      sellerId,
+      'success',
+      'Order Status Updated',
+      `Seller order #${sellerOrderId} is now ${newStatus}.`,
+      `seller_order_status_${newStatus}`,
+      sellerOrderId
+    )
+
     // 4. Get all seller order statuses
     const [allSellerOrders] = await connection.query(
       `SELECT seller_order_status
@@ -470,6 +591,7 @@ export const updateSellerOrderStatus = async (
     return {
       success: true,
       message: 'Seller order status updated successfully',
+      status: newStatus,
       parentOrderStatus: parentStatus
     }
 

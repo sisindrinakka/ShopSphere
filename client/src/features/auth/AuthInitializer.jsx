@@ -1,6 +1,7 @@
 
 import { useEffect } from 'react'
 import { useDispatch } from 'react-redux'
+import { useQueryClient } from '@tanstack/react-query'
 
 import { getUserProfile } from '../../services/authService'
 import {
@@ -11,6 +12,7 @@ import {
 
 function AuthInitializer({ children }) {
   const dispatch = useDispatch()
+  const queryClient = useQueryClient()
 
   useEffect(() => {
     const restoreSession = async () => {
@@ -24,16 +26,17 @@ function AuthInitializer({ children }) {
       try {
         const response = await getUserProfile()
         dispatch(setUser(response.user))
-      } catch (error) {
+      } catch {
         localStorage.removeItem('token')
         dispatch(clearAuth())
+        queryClient.clear()
       } finally {
         dispatch(setAuthChecked())
       }
     }
 
     restoreSession()
-  }, [dispatch])
+  }, [dispatch, queryClient])
 
   return children
 }

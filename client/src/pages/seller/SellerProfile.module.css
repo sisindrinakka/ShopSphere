@@ -126,6 +126,8 @@
 }
 
 .field label {
+  display: flex;
+  align-items: center;
   color: #334155;
   font-size: 13px;
   font-weight: 600;
@@ -187,6 +189,63 @@
   color: #166534;
   border-radius: 7px;
   font-size: 14px;
+}
+
+.errorMessage,
+.profileState {
+  padding: 13px 15px;
+  margin-bottom: 22px;
+  border-radius: 7px;
+  font-size: 14px;
+}
+
+.errorMessage {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.profileState {
+  min-height: 180px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: #ffffff;
+  border: 1px solid #d5dce5;
+  color: #64748b;
+  text-align: center;
+}
+
+.profileState button {
+  padding: 9px 13px;
+  border: none;
+  border-radius: 7px;
+  background: #0866e8;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.error {
+  color: #dc2626;
+  font-size: 12px;
+}
+
+.saveButton:disabled {
+  background: #94a3b8;
+  cursor: not-allowed;
+}
+
+.field label {
+  gap: 6px;
+}
+
+.field input:disabled {
+  background: #f8fafc;
+  color: #64748b;
+  cursor: not-allowed;
 }
 
 @media (max-width: 650px) {

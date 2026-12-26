@@ -35,7 +35,7 @@
   line-height: 1.7;
 }
 
-.demoLabel {
+.orderReference {
   display: inline-block;
   margin-top: 15px;
   padding: 7px 14px;
@@ -44,6 +44,7 @@
   border-radius: 20px;
   font-size: 12px;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .orderContent {
@@ -87,30 +88,15 @@
   line-height: 1.6;
 }
 
-.paymentDetails {
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
-  color: #64748b;
-  font-size: 14px;
-}
-
-.paymentDetails strong {
-  color: #101c2c;
-}
-
-.paymentNote {
-  margin-top: 15px;
-  color: #64748b;
-  font-size: 12px;
-  line-height: 1.6;
-}
-
 .productList {
   display: flex;
   flex-direction: column;
   gap: 18px;
+}
+
+.missingDetails {
+  color: #64748b;
+  font-size: 13px;
 }
 
 .productItem {
@@ -136,6 +122,13 @@
   background: #f1f5f9;
   border-radius: 10px;
   font-size: 28px;
+}
+
+.productImage img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
 }
 
 .productInfo {

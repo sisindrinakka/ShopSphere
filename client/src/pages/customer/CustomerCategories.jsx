@@ -8,6 +8,7 @@ import {
   BookOpen,
   Dumbbell,
   ArrowRight,
+  ShoppingBag,
 } from 'lucide-react'
 
 import styles from './CustomerCategories.module.css'

@@ -23,6 +23,14 @@ function ProtectedRoute({
   }
 
   if (
+    allowedRoles?.includes('seller') &&
+    user.role === 'seller' &&
+    user.isActive === false
+  ) {
+    return <Navigate to="/login" replace />
+  }
+
+  if (
     requireApprovedSeller &&
     user.role === 'seller' &&
     user.sellerStatus !== 'approved'

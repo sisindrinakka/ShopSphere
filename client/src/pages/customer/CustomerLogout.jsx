@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useDispatch } from 'react-redux'
+import { useQueryClient } from '@tanstack/react-query'
 import { LogOut, ShieldCheck, X } from 'lucide-react'
 
 import { clearAuth } from '../../features/auth/authSlice'
@@ -10,6 +11,7 @@ import styles from './CustomerLogout.module.css'
 function CustomerLogout() {
   const navigate = useNavigate()
   const dispatch = useDispatch()
+  const queryClient = useQueryClient()
   const [showConfirmation, setShowConfirmation] = useState(true)
 
   const handleLogout = () => {
@@ -18,6 +20,9 @@ function CustomerLogout() {
 
     // Clear Redux authentication state
     dispatch(clearAuth())
+
+    // Remove cached customer data before another account can sign in.
+    queryClient.clear()
 
     // Navigate to Landing Page
     navigate('/', { replace: true })

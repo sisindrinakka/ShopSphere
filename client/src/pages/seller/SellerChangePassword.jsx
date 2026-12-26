@@ -1,62 +1,79 @@
-
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { useMutation } from '@tanstack/react-query'
 import { LockKeyhole, Eye, EyeOff, Save } from 'lucide-react'
+
+import { changeUserPassword } from '../../services/authService'
 import styles from './SellerChangePassword.module.css'
 
-function SellerChangePassword() {
-  const [formData, setFormData] = useState({
-    currentPassword: '',
-    newPassword: '',
-    confirmPassword: '',
-  })
+const emptyForm = {
+  currentPassword: '',
+  newPassword: '',
+  confirmPassword: '',
+}
 
+function SellerChangePassword() {
+  const [formData, setFormData] = useState(emptyForm)
   const [showPasswords, setShowPasswords] = useState({
     current: false,
     new: false,
     confirm: false,
   })
-
   const [errors, setErrors] = useState({})
   const [successMessage, setSuccessMessage] = useState('')
+  const [serverError, setServerError] = useState('')
+  const submitLock = useRef(false)
 
-  const handleChange = event => {
+  const changePasswordMutation = useMutation({
+    mutationFn: changeUserPassword,
+  })
+
+  const handleChange = (event) => {
     const { name, value } = event.target
 
-    setFormData(prev => ({
-      ...prev,
+    setFormData((previous) => ({
+      ...previous,
       [name]: value,
     }))
-
-    setErrors(prev => ({
-      ...prev,
+    setErrors((previous) => ({
+      ...previous,
       [name]: '',
     }))
-
     setSuccessMessage('')
+    setServerError('')
   }
 
-  const togglePassword = field => {
-    setShowPasswords(prev => ({
-      ...prev,
-      [field]: !prev[field],
+  const togglePassword = (field) => {
+    setShowPasswords((previous) => ({
+      ...previous,
+      [field]: !previous[field],
     }))
   }
 
-  const handleSubmit = event => {
-    event.preventDefault()
-
+  const validateForm = () => {
     const newErrors = {}
 
     if (!formData.currentPassword) {
       newErrors.currentPassword = 'Current password is required'
     }
 
-    if (formData.newPassword.length < 8) {
+    if (formData.newPassword.length > 72) {
+      newErrors.newPassword =
+        'Password must contain no more than 72 characters'
+    } else if (formData.newPassword.length < 8) {
       newErrors.newPassword = 'Password must contain at least 8 characters'
+    } else if (!/[A-Z]/.test(formData.newPassword)) {
+      newErrors.newPassword =
+        'Password must contain at least one uppercase letter'
+    } else if (!/[0-9]/.test(formData.newPassword)) {
+      newErrors.newPassword = 'Password must contain at least one number'
     }
 
-    if (formData.newPassword === formData.currentPassword) {
-      newErrors.newPassword = 'New password must be different'
+    if (
+      formData.newPassword &&
+      formData.newPassword === formData.currentPassword
+    ) {
+      newErrors.newPassword =
+        'New password must be different from current password'
     }
 
     if (formData.confirmPassword !== formData.newPassword) {
@@ -64,19 +81,80 @@ function SellerChangePassword() {
     }
 
     setErrors(newErrors)
+    return Object.keys(newErrors).length === 0
+  }
 
-    if (Object.keys(newErrors).length === 0) {
-      console.log('Password change form submitted')
+  const handleSubmit = async (event) => {
+    event.preventDefault()
 
-      setSuccessMessage('Password updated successfully!')
+    if (submitLock.current) return
 
-      setFormData({
-        currentPassword: '',
-        newPassword: '',
-        confirmPassword: '',
+    setSuccessMessage('')
+    setServerError('')
+
+    if (!validateForm()) return
+
+    submitLock.current = true
+
+    try {
+      const response = await changePasswordMutation.mutateAsync({
+        currentPassword: formData.currentPassword,
+        newPassword: formData.newPassword,
       })
+
+      if (response?.success !== true) {
+        setServerError(
+          response?.message || 'Password update was not confirmed.',
+        )
+        return
+      }
+
+      setSuccessMessage(
+        response.message || 'Password updated successfully.',
+      )
+      setFormData(emptyForm)
+      setShowPasswords({
+        current: false,
+        new: false,
+        confirm: false,
+      })
+    } catch (requestError) {
+      setServerError(
+        requestError?.response?.data?.message ||
+          'Unable to update password. Please try again.',
+      )
+    } finally {
+      submitLock.current = false
     }
   }
+
+  const renderPasswordField = (label, name, field) => (
+    <div className={styles.field}>
+      <label htmlFor={name}>{label} *</label>
+      <div className={styles.passwordInput}>
+        <input
+          id={name}
+          name={name}
+          type={showPasswords[field] ? 'text' : 'password'}
+          value={formData[name]}
+          onChange={handleChange}
+          maxLength={name === 'currentPassword' ? undefined : 72}
+          placeholder={`Enter ${label.toLowerCase()}`}
+          autoComplete={name === 'currentPassword' ? 'current-password' : 'new-password'}
+        />
+        <button
+          type="button"
+          onClick={() => togglePassword(field)}
+          aria-label={showPasswords[field] ? 'Hide password' : 'Show password'}
+        >
+          {showPasswords[field] ? <EyeOff size={18} /> : <Eye size={18} />}
+        </button>
+      </div>
+      {errors[name] && (
+        <span className={styles.error}>{errors[name]}</span>
+      )}
+    </div>
+  )
 
   return (
     <div className={styles.page}>
@@ -96,92 +174,45 @@ function SellerChangePassword() {
           </div>
         </div>
 
+        {serverError && (
+          <div className={styles.errorMessage} role="alert">
+            {serverError}
+          </div>
+        )}
+
         {successMessage && (
-          <div className={styles.successMessage}>
+          <div className={styles.successMessage} role="status" aria-live="polite">
             {successMessage}
           </div>
         )}
 
         <form onSubmit={handleSubmit}>
-          <div className={styles.field}>
-            <label htmlFor="currentPassword">Current Password *</label>
-            <div className={styles.passwordInput}>
-              <input
-                id="currentPassword"
-                name="currentPassword"
-                type={showPasswords.current ? 'text' : 'password'}
-                value={formData.currentPassword}
-                onChange={handleChange}
-                placeholder="Enter current password"
-              />
-              <button
-                type="button"
-                onClick={() => togglePassword('current')}
-                aria-label="Toggle current password visibility"
-              >
-                {showPasswords.current ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
-            </div>
-            {errors.currentPassword && (
-              <span className={styles.error}>{errors.currentPassword}</span>
-            )}
-          </div>
-
-          <div className={styles.field}>
-            <label htmlFor="newPassword">New Password *</label>
-            <div className={styles.passwordInput}>
-              <input
-                id="newPassword"
-                name="newPassword"
-                type={showPasswords.new ? 'text' : 'password'}
-                value={formData.newPassword}
-                onChange={handleChange}
-                placeholder="Enter new password"
-              />
-              <button
-                type="button"
-                onClick={() => togglePassword('new')}
-                aria-label="Toggle new password visibility"
-              >
-                {showPasswords.new ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
-            </div>
-            {errors.newPassword && (
-              <span className={styles.error}>{errors.newPassword}</span>
-            )}
-          </div>
-
-          <div className={styles.field}>
-            <label htmlFor="confirmPassword">Confirm New Password *</label>
-            <div className={styles.passwordInput}>
-              <input
-                id="confirmPassword"
-                name="confirmPassword"
-                type={showPasswords.confirm ? 'text' : 'password'}
-                value={formData.confirmPassword}
-                onChange={handleChange}
-                placeholder="Confirm new password"
-              />
-              <button
-                type="button"
-                onClick={() => togglePassword('confirm')}
-                aria-label="Toggle confirm password visibility"
-              >
-                {showPasswords.confirm ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
-            </div>
-            {errors.confirmPassword && (
-              <span className={styles.error}>{errors.confirmPassword}</span>
-            )}
-          </div>
+          {renderPasswordField(
+            'Current Password',
+            'currentPassword',
+            'current',
+          )}
+          {renderPasswordField('New Password', 'newPassword', 'new')}
+          {renderPasswordField(
+            'Confirm New Password',
+            'confirmPassword',
+            'confirm',
+          )}
 
           <div className={styles.passwordHint}>
-            Password must contain at least 8 characters.
+            Password must contain at least 8 characters, one uppercase letter,
+            and one number.
           </div>
 
-          <button type="submit" className={styles.submitButton}>
+          <button
+            type="submit"
+            className={styles.submitButton}
+            disabled={changePasswordMutation.isPending}
+          >
             <Save size={18} />
-            Update Password
+            {changePasswordMutation.isPending
+              ? 'Updating...'
+              : 'Update Password'}
           </button>
         </form>
       </div>

@@ -162,7 +162,7 @@
 
 .orderInformation {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 15px;
   padding: 19px 0;
 }
@@ -187,6 +187,7 @@
 .productNames p {
   color: #101c2c;
   font-size: 13px;
+  overflow-wrap: anywhere;
 }
 
 .orderFooter {
@@ -248,6 +249,23 @@
   text-decoration: none;
   font-size: 13px;
   font-weight: 600;
+}
+
+.retryButton {
+  margin-top: 8px;
+  padding: 11px 20px;
+  color: #ffffff;
+  background: #0866e8;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.retryButton:hover {
+  background: #0754bd;
 }
 
 @media (max-width: 650px) {

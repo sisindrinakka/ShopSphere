@@ -4,7 +4,8 @@ import { createOrder,
       getOrderDetails,
       cancelCustomerOrder,
       getSellerOrders,
-      updateSellerOrderStatus
+      updateSellerOrderStatus,
+      getSellerOrderDetails
 
  } from '../models/orderModel.js'
 
@@ -165,6 +166,47 @@ export const getMySellerOrders = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: 'Unable to fetch seller orders'
+    })
+  }
+}
+
+export const getMySellerOrderDetails = async (req, res) => {
+  try {
+    const sellerId = req.user.userId
+    const sellerOrderId = Number(req.params.sellerOrderId)
+
+    if (
+      !Number.isInteger(sellerOrderId) ||
+      sellerOrderId <= 0
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid seller order ID'
+      })
+    }
+
+    const order = await getSellerOrderDetails(
+      sellerId,
+      sellerOrderId
+    )
+
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        message: 'Seller order not found'
+      })
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: order
+    })
+  } catch (error) {
+    console.error('Get Seller Order Details Error:', error)
+
+    return res.status(500).json({
+      success: false,
+      message: 'Unable to fetch seller order details'
     })
   }
 }

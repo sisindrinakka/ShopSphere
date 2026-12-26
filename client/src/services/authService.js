@@ -15,3 +15,31 @@ export const getUserProfile = async () => {
   const response = await api.get('/auth/profile')
   return response.data
 }
+
+export const changeUserPassword = async (passwordData) => {
+  const response = await api.post('/auth/change-password', passwordData)
+  return response.data
+}
+
+export const requestPasswordReset = async (email) => {
+  const response = await api.post('/auth/forgot-password', { email })
+  return response.data
+}
+
+export const verifyPasswordResetOtp = async (email, otp) => {
+  const response = await api.post('/auth/verify-otp', { email, otp })
+  return response.data
+}
+
+export const resetUserPassword = async (
+  verificationToken,
+  newPassword,
+  confirmPassword
+) => {
+  const response = await api.post('/auth/reset-password', {
+    verificationToken,
+    newPassword,
+    confirmPassword,
+  })
+  return response.data
+}

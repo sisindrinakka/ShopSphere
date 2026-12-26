@@ -1,52 +1,69 @@
-
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Save } from 'lucide-react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { ArrowLeft, Save, Package } from 'lucide-react'
+
+import { getCategories } from '../../services/categoryService'
+import {
+  getSellerProducts,
+  updateSellerProduct,
+} from '../../services/sellerProductService'
 import styles from './SellerEditProduct.module.css'
 
-const sampleProducts = {
-  1: {
-    productName: 'Samsung Galaxy S25',
-    category: 'Electronics',
-    description: 'Latest Samsung smartphone with advanced camera and powerful performance.',
-    price: '79999',
-    stock: '15',
-    imageUrl: '',
-  },
-  2: {
-    productName: 'Nike Air Max Shoes',
-    category: 'Fashion',
-    description: 'Comfortable and stylish shoes suitable for everyday use.',
-    price: '5999',
-    stock: '25',
-    imageUrl: '',
-  },
-}
+const getApiErrorMessage = (error, fallback) =>
+  error?.response?.data?.message ||
+  error?.response?.data?.errors?.[0]?.msg ||
+  fallback
 
-function SellerEditProduct() {
-  const { id } = useParams()
+function SellerEditForm({ product, categories }) {
   const navigate = useNavigate()
-
-  const product = sampleProducts[id] || sampleProducts[1]
-
-  const [formData, setFormData] = useState(product)
+  const queryClient = useQueryClient()
+  const [formData, setFormData] = useState({
+    productName: product.product_name || '',
+    categoryId: String(product.category_id || ''),
+    description: product.description || '',
+    price: String(product.price ?? ''),
+    stockQuantity: String(product.stock_quantity ?? ''),
+    imageUrl: product.image_url || '',
+  })
   const [errors, setErrors] = useState({})
-  const [successMessage, setSuccessMessage] = useState('')
+  const [serverError, setServerError] = useState('')
 
-  const handleChange = event => {
+  const updateMutation = useMutation({
+    mutationFn: ({ productId, productData }) =>
+      updateSellerProduct(productId, productData),
+    onSuccess: async (response) => {
+      await queryClient.invalidateQueries({
+        queryKey: ['seller-products'],
+      })
+      navigate('/seller/products', {
+        replace: true,
+        state: {
+          message: response.message || 'Product updated successfully.',
+        },
+      })
+    },
+    onError: (mutationError) => {
+      setServerError(
+        getApiErrorMessage(
+          mutationError,
+          'Unable to update product. Please try again.',
+        ),
+      )
+    },
+  })
+
+  const handleChange = (event) => {
     const { name, value } = event.target
-
-    setFormData(prev => ({
-      ...prev,
+    setFormData((previous) => ({
+      ...previous,
       [name]: value,
     }))
-
-    setErrors(prev => ({
-      ...prev,
+    setErrors((previous) => ({
+      ...previous,
       [name]: '',
     }))
-
-    setSuccessMessage('')
+    setServerError('')
   }
 
   const validateForm = () => {
@@ -54,14 +71,18 @@ function SellerEditProduct() {
 
     if (!formData.productName.trim()) {
       newErrors.productName = 'Product name is required'
+    } else if (formData.productName.trim().length > 150) {
+      newErrors.productName =
+        'Product name must contain at most 150 characters'
     }
 
-    if (!formData.category) {
-      newErrors.category = 'Please select a category'
+    if (!formData.categoryId) {
+      newErrors.categoryId = 'Please select a category'
     }
 
-    if (formData.description.trim().length < 20) {
-      newErrors.description = 'Description must contain at least 20 characters'
+    if (formData.description.trim().length > 2000) {
+      newErrors.description =
+        'Description must contain at most 2000 characters'
     }
 
     if (!formData.price || Number(formData.price) <= 0) {
@@ -69,11 +90,11 @@ function SellerEditProduct() {
     }
 
     if (
-      formData.stock === '' ||
-      !Number.isInteger(Number(formData.stock)) ||
-      Number(formData.stock) < 0
+      formData.stockQuantity === '' ||
+      !Number.isSafeInteger(Number(formData.stockQuantity)) ||
+      Number(formData.stockQuantity) < 0
     ) {
-      newErrors.stock = 'Enter a valid stock quantity'
+      newErrors.stockQuantity = 'Enter a valid stock quantity'
     }
 
     if (
@@ -87,37 +108,38 @@ function SellerEditProduct() {
     return Object.keys(newErrors).length === 0
   }
 
-  const handleSubmit = event => {
+  const handleSubmit = (event) => {
     event.preventDefault()
-
     if (!validateForm()) return
 
-    console.log('Updated product:', {
-      id,
-      ...formData,
+    updateMutation.mutate({
+      productId: product.product_id,
+      productData: {
+        categoryId: Number(formData.categoryId),
+        productName: formData.productName.trim(),
+        description: formData.description.trim(),
+        price: Number(formData.price),
+        stockQuantity: Number(formData.stockQuantity),
+        imageUrl: formData.imageUrl.trim() || null,
+      },
     })
-
-    setSuccessMessage('Product details updated successfully!')
   }
 
   return (
     <div className={styles.page}>
       <div className={styles.header}>
-        <div>
-          <Link to="/seller/products" className={styles.backLink}>
-            <ArrowLeft size={18} />
-            Back to Products
-          </Link>
-
-          <h1>Edit Product</h1>
-          <p>Update your product information and inventory details.</p>
-        </div>
+        <Link to="/seller/products" className={styles.backLink}>
+          <ArrowLeft size={18} />
+          Back to Products
+        </Link>
+        <h1>Edit Product</h1>
+        <p>Update your product information and inventory details.</p>
       </div>
 
       <form className={styles.form} onSubmit={handleSubmit}>
-        {successMessage && (
-          <div className={styles.successMessage}>
-            {successMessage}
+        {serverError && (
+          <div className={styles.successMessage} role="alert">
+            {serverError}
           </div>
         )}
 
@@ -129,6 +151,7 @@ function SellerEditProduct() {
               name="productName"
               value={formData.productName}
               onChange={handleChange}
+              maxLength={150}
               placeholder="Enter product name"
             />
             {errors.productName && (
@@ -137,34 +160,38 @@ function SellerEditProduct() {
           </div>
 
           <div className={styles.field}>
-            <label htmlFor="category">Category *</label>
+            <label htmlFor="categoryId">Category *</label>
             <select
-              id="category"
-              name="category"
-              value={formData.category}
+              id="categoryId"
+              name="categoryId"
+              value={formData.categoryId}
               onChange={handleChange}
             >
               <option value="">Select category</option>
-              <option value="Electronics">Electronics</option>
-              <option value="Fashion">Fashion</option>
-              <option value="Home & Kitchen">Home & Kitchen</option>
-              <option value="Books">Books</option>
-              <option value="Sports">Sports</option>
+              {categories.map((category) => (
+                <option
+                  key={category.category_id}
+                  value={category.category_id}
+                >
+                  {category.category_name}
+                </option>
+              ))}
             </select>
-            {errors.category && (
-              <span className={styles.error}>{errors.category}</span>
+            {errors.categoryId && (
+              <span className={styles.error}>{errors.categoryId}</span>
             )}
           </div>
 
           <div className={`${styles.field} ${styles.fullWidth}`}>
-            <label htmlFor="description">Description *</label>
+            <label htmlFor="description">Description</label>
             <textarea
               id="description"
               name="description"
               rows="5"
+              maxLength={2000}
               value={formData.description}
               onChange={handleChange}
-              placeholder="Enter product description"
+              placeholder="Enter description"
             />
             {errors.description && (
               <span className={styles.error}>{errors.description}</span>
@@ -177,7 +204,8 @@ function SellerEditProduct() {
               id="price"
               name="price"
               type="number"
-              min="0"
+              min="0.01"
+              step="0.01"
               value={formData.price}
               onChange={handleChange}
               placeholder="Enter price"
@@ -188,18 +216,19 @@ function SellerEditProduct() {
           </div>
 
           <div className={styles.field}>
-            <label htmlFor="stock">Stock Quantity *</label>
+            <label htmlFor="stockQuantity">Stock Quantity *</label>
             <input
-              id="stock"
-              name="stock"
+              id="stockQuantity"
+              name="stockQuantity"
               type="number"
               min="0"
-              value={formData.stock}
+              step="1"
+              value={formData.stockQuantity}
               onChange={handleChange}
               placeholder="Enter stock quantity"
             />
-            {errors.stock && (
-              <span className={styles.error}>{errors.stock}</span>
+            {errors.stockQuantity && (
+              <span className={styles.error}>{errors.stockQuantity}</span>
             )}
           </div>
 
@@ -226,14 +255,92 @@ function SellerEditProduct() {
           >
             Cancel
           </button>
-
-          <button type="submit" className={styles.saveButton}>
+          <button
+            type="submit"
+            className={styles.saveButton}
+            disabled={updateMutation.isPending}
+          >
             <Save size={18} />
-            Save Changes
+            {updateMutation.isPending ? 'Saving...' : 'Save Changes'}
           </button>
         </div>
       </form>
     </div>
+  )
+}
+
+function SellerEditProduct() {
+  const { id } = useParams()
+
+  const {
+    data: productData,
+    isLoading: isLoadingProducts,
+    isError: hasProductError,
+  } = useQuery({
+    queryKey: ['seller-products'],
+    queryFn: getSellerProducts,
+  })
+
+  const {
+    data: categoryData,
+    isLoading: isLoadingCategories,
+    isError: hasCategoryError,
+  } = useQuery({
+    queryKey: ['categories'],
+    queryFn: getCategories,
+  })
+
+  const products = productData?.products || []
+  const categories = categoryData?.categories || []
+  const product = products.find(
+    (item) => String(item.product_id) === String(id),
+  )
+
+  if (isLoadingProducts || isLoadingCategories) {
+    return (
+      <div className={styles.page}>
+        <div className={styles.emptyState}>
+          <Package size={35} />
+          <h2>Loading Product</h2>
+        </div>
+      </div>
+    )
+  }
+
+  if (hasProductError || hasCategoryError) {
+    return (
+      <div className={styles.page}>
+        <div className={styles.emptyState} role="alert">
+          <h2>Unable to Load Product</h2>
+          <Link to="/seller/products" className={styles.backLink}>
+            Back to Products
+          </Link>
+        </div>
+      </div>
+    )
+  }
+
+  if (!product) {
+    return (
+      <div className={styles.page}>
+        <div className={styles.emptyState}>
+          <Package size={35} />
+          <h2>Product Not Found</h2>
+          <p>This product is unavailable or does not belong to this seller.</p>
+          <Link to="/seller/products" className={styles.backLink}>
+            Back to Products
+          </Link>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <SellerEditForm
+      key={product.product_id}
+      product={product}
+      categories={categories}
+    />
   )
 }
 

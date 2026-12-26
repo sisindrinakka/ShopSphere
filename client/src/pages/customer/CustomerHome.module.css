@@ -171,6 +171,68 @@
   white-space: nowrap;
 }
 
+.sectionState {
+  min-height: 120px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 22px;
+  border: 1px solid #e1e8f0;
+  border-radius: 13px;
+  background: #ffffff;
+  color: #64748b;
+  text-align: center;
+  font-size: 13px;
+}
+
+.sectionState button {
+  padding: 9px 14px;
+  border: none;
+  border-radius: 7px;
+  background: #0866e8;
+  color: #ffffff;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sectionState button:hover {
+  background: #0754bd;
+}
+
+.feedback {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 15px;
+  border-radius: 8px;
+  background: #dcfce7;
+  color: #15803d;
+  font-size: 13px;
+}
+
+.feedbackError {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.feedback button {
+  flex: 0 0 auto;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.75);
+  color: inherit;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
 /* Categories */
 
 .categoryGrid {
@@ -257,16 +319,20 @@
   color: #0866e8;
 }
 
-.productLabel {
+.productImageLink {
   position: absolute;
-  top: 12px;
-  left: 12px;
-  padding: 5px 9px;
-  border-radius: 5px;
-  background: #0866e8;
-  color: #ffffff;
-  font-size: 10px;
-  font-weight: 600;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 34px 14px 12px;
+  color: #0866e8;
+}
+
+.productImageLink img {
+  width: 100%;
+  height: 100%;
+  max-height: 155px;
+  object-fit: contain;
 }
 
 .wishlistButton {
@@ -282,6 +348,7 @@
   background: #ffffff;
   cursor: pointer;
   transition: 0.2s;
+  z-index: 1;
 }
 
 .wishlistButton:hover {
@@ -307,12 +374,13 @@
   white-space: nowrap;
 }
 
-.rating {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  color: #64748b;
-  font-size: 12px;
+.productInfo h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.productInfo h3 a:hover {
+  color: #0866e8;
 }
 
 .productBottom {
@@ -342,6 +410,12 @@
 
 .addButton:hover {
   background: #0754bd;
+}
+
+.addButton:disabled,
+.wishlistButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 /* Recommendation Banner */
@@ -477,6 +551,10 @@
 
   .productImage {
     min-height: 135px;
+  }
+
+  .productImageLink img {
+    max-height: 110px;
   }
 
   .productInfo {

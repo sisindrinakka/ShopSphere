@@ -119,6 +119,23 @@
   background: #0754c4;
 }
 
+.stateCard {
+  max-width: 600px;
+  color: #475569;
+  font-size: 14px;
+}
+
+.errorCard p {
+  margin-bottom: 18px;
+  color: #b91c1c;
+}
+
+.errorCard .primaryButton {
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+}
+
 .footerNote {
   display: flex;
   align-items: center;

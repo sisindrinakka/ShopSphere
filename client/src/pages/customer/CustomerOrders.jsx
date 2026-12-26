@@ -1,6 +1,6 @@
-
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import {
   Package,
   Search,
@@ -9,47 +9,28 @@ import {
   ShoppingBag,
 } from 'lucide-react'
 
+import { getMyOrders } from '../../services/orderService'
+
 import styles from './CustomerOrders.module.css'
 
-const initialOrders = [
-  {
-    id: 'SS1001',
-    date: '2026-12-18',
-    status: 'Delivered',
-    total: 74999,
-    items: 1,
-    products: ['Samsung Galaxy S25'],
-  },
-  {
-    id: 'SS1002',
-    date: '2026-12-15',
-    status: 'Shipped',
-    total: 3499,
-    items: 2,
-    products: ['Running Shoes', 'Smart Speaker'],
-  },
-  {
-    id: 'SS1003',
-    date: '2026-12-12',
-    status: 'Processing',
-    total: 1599,
-    items: 1,
-    products: ['Table Lamp'],
-  },
-  {
-    id: 'SS1004',
-    date: '2026-12-08',
-    status: 'Cancelled',
-    total: 2499,
-    items: 1,
-    products: ['Wireless Headphones'],
-  },
-]
+const ORDERS_QUERY_KEY = ['orders']
 
 function CustomerOrders() {
-  const [orders] = useState(initialOrders)
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedStatus, setSelectedStatus] = useState('All')
+  const {
+    data: ordersResponse,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: ORDERS_QUERY_KEY,
+    queryFn: getMyOrders,
+  })
+
+  const orders = ordersResponse?.data || []
+  const orderCount = ordersResponse?.count ?? orders.length
 
   const statuses = [
     'All',
@@ -61,24 +42,48 @@ function CustomerOrders() {
   ]
 
   const filteredOrders = orders.filter((order) => {
+    const normalizedSearch = searchTerm.toLowerCase()
     const matchesSearch =
-      order.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      order.products.some((product) =>
-        product.toLowerCase().includes(searchTerm.toLowerCase()),
-      )
+      String(order.order_id).toLowerCase().includes(normalizedSearch) ||
+      String(order.shipping_address || '')
+        .toLowerCase()
+        .includes(normalizedSearch)
 
     const matchesStatus =
-      selectedStatus === 'All' || order.status === selectedStatus
+      selectedStatus === 'All' ||
+      String(order.order_status).toLowerCase() ===
+        selectedStatus.toLowerCase()
 
     return matchesSearch && matchesStatus
   })
 
-  const formatDate = (date) =>
-    new Date(`${date}T00:00:00`).toLocaleDateString('en-IN', {
+  const formatDate = (dateValue) => {
+    if (!dateValue) return 'Date unavailable'
+
+    const date = new Date(dateValue)
+
+    if (Number.isNaN(date.getTime())) return 'Date unavailable'
+
+    return date.toLocaleDateString('en-IN', {
       day: '2-digit',
       month: 'short',
       year: 'numeric',
     })
+  }
+
+  const getStatusLabel = (orderStatus) => {
+    if (!orderStatus) return 'Unknown'
+
+    return (
+      orderStatus.charAt(0).toUpperCase() +
+      orderStatus.slice(1).toLowerCase()
+    )
+  }
+
+  const errorMessage =
+    error?.response?.data?.message ||
+    error?.response?.data?.errors?.[0]?.msg ||
+    'Unable to load your orders. Please try again.'
 
   return (
     <div className={styles.ordersPage}>
@@ -90,7 +95,7 @@ function CustomerOrders() {
 
         <div className={styles.orderCount}>
           <Package size={20} />
-          <span>{orders.length} Orders</span>
+          <span>{isLoading ? 'Loading...' : `${orderCount} Orders`}</span>
         </div>
       </div>
 
@@ -99,7 +104,7 @@ function CustomerOrders() {
           <Search size={19} />
           <input
             type="text"
-            placeholder="Search by order ID or product..."
+            placeholder="Search by order ID or shipping address..."
             value={searchTerm}
             onChange={(event) => setSearchTerm(event.target.value)}
           />
@@ -121,7 +126,26 @@ function CustomerOrders() {
         </div>
       </div>
 
-      {filteredOrders.length === 0 ? (
+      {isLoading ? (
+        <div className={styles.emptyState}>
+          <Package size={55} />
+          <h2>Loading Your Orders</h2>
+          <p>Please wait while we retrieve your orders.</p>
+        </div>
+      ) : isError ? (
+        <div className={styles.emptyState}>
+          <Package size={55} />
+          <h2>Unable to Load Orders</h2>
+          <p>{errorMessage}</p>
+          <button
+            type="button"
+            className={styles.retryButton}
+            onClick={() => refetch()}
+          >
+            Try Again
+          </button>
+        </div>
+      ) : filteredOrders.length === 0 ? (
         <div className={styles.emptyState}>
           <ShoppingBag size={55} />
           <h2>No Orders Found</h2>
@@ -137,75 +161,72 @@ function CustomerOrders() {
         </div>
       ) : (
         <div className={styles.ordersList}>
-          {filteredOrders.map((order) => (
-            <article className={styles.orderCard} key={order.id}>
-              <div className={styles.orderHeader}>
-                <div>
-                  <span className={styles.label}>Order ID</span>
-                  <h3>#{order.id}</h3>
+          {filteredOrders.map((order) => {
+            const statusLabel = getStatusLabel(order.order_status)
+            const statusClass =
+              styles[String(order.order_status || '').toLowerCase()] || ''
+
+            return (
+              <article
+                className={styles.orderCard}
+                key={order.order_id}
+              >
+                <div className={styles.orderHeader}>
+                  <div>
+                    <span className={styles.label}>Order ID</span>
+                    <h3>#{order.order_id}</h3>
+                  </div>
+
+                  <span className={`${styles.status} ${statusClass}`}>
+                    {statusLabel}
+                  </span>
                 </div>
 
-                <span
-                  className={`${styles.status} ${
-                    styles[order.status.toLowerCase()]
-                  }`}
-                >
-                  {order.status}
-                </span>
-              </div>
-
-              <div className={styles.orderInformation}>
-                <div>
-                  <CalendarDays size={17} />
+                <div className={styles.orderInformation}>
                   <div>
-                    <span className={styles.label}>Order Date</span>
-                    <strong>{formatDate(order.date)}</strong>
+                    <CalendarDays size={17} />
+                    <div>
+                      <span className={styles.label}>Order Date</span>
+                      <strong>{formatDate(order.created_at)}</strong>
+                    </div>
+                  </div>
+
+                  <div>
+                    <ShoppingBag size={17} />
+                    <div>
+                      <span className={styles.label}>Total Amount</span>
+                      <strong>
+                        ₹{Number(order.total_amount).toLocaleString('en-IN')}
+                      </strong>
+                    </div>
                   </div>
                 </div>
 
-                <div>
-                  <Package size={17} />
-                  <div>
-                    <span className={styles.label}>Items</span>
-                    <strong>{order.items} Items</strong>
-                  </div>
+                <div className={styles.productNames}>
+                  <span className={styles.label}>Shipping Address</span>
+                  <p>{order.shipping_address || 'Address unavailable'}</p>
                 </div>
 
-                <div>
-                  <ShoppingBag size={17} />
-                  <div>
-                    <span className={styles.label}>Total Amount</span>
-                    <strong>
-                      ₹{order.total.toLocaleString('en-IN')}
-                    </strong>
-                  </div>
+                <div className={styles.orderFooter}>
+                  <span>
+                    {statusLabel === 'Delivered'
+                      ? 'Your order has been delivered.'
+                      : statusLabel === 'Cancelled'
+                        ? 'This order was cancelled.'
+                        : 'Check your order for more information.'}
+                  </span>
+
+                  <Link
+                    to={`/customer/orders/${order.order_id}`}
+                    className={styles.detailsButton}
+                  >
+                    View Details
+                    <ArrowRight size={16} />
+                  </Link>
                 </div>
-              </div>
-
-              <div className={styles.productNames}>
-                <span className={styles.label}>Products</span>
-                <p>{order.products.join(', ')}</p>
-              </div>
-
-              <div className={styles.orderFooter}>
-                <span>
-                  {order.status === 'Delivered'
-                    ? 'Your order has been delivered.'
-                    : order.status === 'Cancelled'
-                      ? 'This order was cancelled.'
-                      : 'Check your order for more information.'}
-                </span>
-
-                <Link
-                  to={`/customer/orders/${order.id}`}
-                  className={styles.detailsButton}
-                >
-                  View Details
-                  <ArrowRight size={16} />
-                </Link>
-              </div>
-            </article>
-          ))}
+              </article>
+            )
+          })}
         </div>
       )}
     </div>

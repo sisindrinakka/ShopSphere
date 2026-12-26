@@ -1,71 +1,128 @@
-
 import { useState } from 'react'
-import { UserRound, Store, Save, Camera } from 'lucide-react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { UserRound, Mail, Phone, ShieldCheck, Save } from 'lucide-react'
+
+import { getUserProfile } from '../../services/authService'
+import { updateSellerProfile } from '../../services/sellerProfileService'
 import styles from './SellerProfile.module.css'
 
-function SellerProfile() {
-  const [profile, setProfile] = useState({
-    fullName: 'Rahul Sharma',
-    email: 'rahul@example.com',
-    phone: '9876543210',
-    businessName: 'Rahul Electronics',
-    businessType: 'Electronics',
-    businessAddress: 'Hyderabad, Telangana',
-    description: 'Selling quality electronic products at affordable prices.',
+const getApiErrorMessage = (error, fallback) =>
+  error?.response?.data?.message ||
+  fallback
+
+function SellerProfileForm({ profile }) {
+  const queryClient = useQueryClient()
+  const [formData, setFormData] = useState({
+    fullName: profile.fullName || '',
+    phone: profile.phone || '',
+  })
+  const [errors, setErrors] = useState({})
+  const [message, setMessage] = useState('')
+  const [messageError, setMessageError] = useState('')
+
+  const updateMutation = useMutation({
+    mutationFn: updateSellerProfile,
+    onSuccess: async (response) => {
+      await queryClient.invalidateQueries({
+        queryKey: ['profile'],
+      })
+      setMessage(response.message || 'Profile updated successfully.')
+      setMessageError('')
+    },
+    onError: (mutationError) => {
+      setMessage('')
+      setMessageError(
+        getApiErrorMessage(
+          mutationError,
+          'Unable to update profile. Please try again.',
+        ),
+      )
+    },
   })
 
-  const [successMessage, setSuccessMessage] = useState('')
-
-  const handleChange = event => {
+  const handleChange = (event) => {
     const { name, value } = event.target
-
-    setProfile(prev => ({
-      ...prev,
+    setFormData((previous) => ({
+      ...previous,
       [name]: value,
     }))
-
-    setSuccessMessage('')
+    setErrors((previous) => ({
+      ...previous,
+      [name]: '',
+    }))
+    setMessage('')
+    setMessageError('')
   }
 
-  const handleSubmit = event => {
+  const validateForm = () => {
+    const nextErrors = {}
+
+    if (!formData.fullName.trim()) {
+      nextErrors.fullName = 'Full name is required.'
+    } else if (formData.fullName.trim().length < 3) {
+      nextErrors.fullName = 'Name must contain at least 3 characters.'
+    } else if (formData.fullName.trim().length > 100) {
+      nextErrors.fullName = 'Name must contain no more than 100 characters.'
+    }
+
+    if (formData.phone.trim().length > 20) {
+      nextErrors.phone = 'Phone number must contain no more than 20 characters.'
+    }
+
+    setErrors(nextErrors)
+    return Object.keys(nextErrors).length === 0
+  }
+
+  const handleSubmit = (event) => {
     event.preventDefault()
-    console.log('Updated seller profile:', profile)
-    setSuccessMessage('Profile updated successfully!')
+    if (!validateForm()) return
+
+    updateMutation.mutate({
+      fullName: formData.fullName.trim(),
+      phone: formData.phone.trim() || null,
+    })
   }
+
+  const roleLabel = profile.role
+    ? `${profile.role.charAt(0).toUpperCase()}${profile.role.slice(1)}`
+    : 'Seller'
+  const statusLabel = profile.sellerStatus
+    ? `${profile.sellerStatus.charAt(0).toUpperCase()}${profile.sellerStatus.slice(1)}`
+    : 'Not provided'
 
   return (
     <div className={styles.page}>
       <div className={styles.header}>
         <h1>My Profile</h1>
-        <p>Manage your personal and business information.</p>
+        <p>Manage your seller account information.</p>
       </div>
 
       <div className={styles.profileCard}>
         <div className={styles.avatarSection}>
           <div className={styles.avatar}>
             <UserRound size={38} />
-            <button
-              type="button"
-              className={styles.cameraButton}
-              aria-label="Change profile picture"
-              title="Change profile picture"
-            >
-              <Camera size={15} />
-            </button>
           </div>
-
           <div>
-            <h2>{profile.fullName}</h2>
-            <p>Seller Account</p>
-            <span className={styles.approvedBadge}>Approved Seller</span>
+            <h2>{formData.fullName || 'Name not provided'}</h2>
+            <p>{profile.email || 'Email not provided'}</p>
+            <span className={styles.approvedBadge}>
+              {statusLabel === 'Approved'
+                ? 'Approved Seller'
+                : `${statusLabel} Seller`}
+            </span>
           </div>
         </div>
       </div>
 
       <form className={styles.form} onSubmit={handleSubmit}>
-        {successMessage && (
-          <div className={styles.successMessage}>
-            {successMessage}
+        {message && (
+          <div className={styles.successMessage} role="status" aria-live="polite">
+            {message}
+          </div>
+        )}
+        {messageError && (
+          <div className={styles.errorMessage} role="alert">
+            {messageError}
           </div>
         )}
 
@@ -81,105 +138,143 @@ function SellerProfile() {
               <input
                 id="fullName"
                 name="fullName"
-                value={profile.fullName}
+                value={formData.fullName}
                 onChange={handleChange}
+                maxLength={100}
                 required
               />
+              {errors.fullName && (
+                <span className={styles.error}>{errors.fullName}</span>
+              )}
             </div>
 
             <div className={styles.field}>
-              <label htmlFor="email">Email Address</label>
+              <label htmlFor="email">
+                <Mail size={15} />
+                Email Address
+              </label>
               <input
                 id="email"
-                name="email"
                 type="email"
-                value={profile.email}
-                onChange={handleChange}
-                required
+                value={profile.email || 'Not provided'}
+                disabled
+                readOnly
               />
             </div>
 
             <div className={styles.field}>
-              <label htmlFor="phone">Phone Number</label>
+              <label htmlFor="phone">
+                <Phone size={15} />
+                Phone Number
+              </label>
               <input
                 id="phone"
                 name="phone"
                 type="tel"
-                value={profile.phone}
+                value={formData.phone}
                 onChange={handleChange}
-                required
+                maxLength={20}
+                placeholder="Enter phone number"
               />
+              {errors.phone && (
+                <span className={styles.error}>{errors.phone}</span>
+              )}
             </div>
-          </div>
-        </section>
 
-        <section className={styles.formSection}>
-          <div className={styles.sectionTitle}>
-            <Store size={20} />
-            <h2>Business Information</h2>
-          </div>
-
-          <div className={styles.formGrid}>
             <div className={styles.field}>
-              <label htmlFor="businessName">Business Name</label>
+              <label htmlFor="role">
+                <ShieldCheck size={15} />
+                Account Role
+              </label>
               <input
-                id="businessName"
-                name="businessName"
-                value={profile.businessName}
-                onChange={handleChange}
-                required
+                id="role"
+                value={roleLabel}
+                disabled
+                readOnly
               />
             </div>
 
             <div className={styles.field}>
-              <label htmlFor="businessType">Business Category</label>
-              <select
-                id="businessType"
-                name="businessType"
-                value={profile.businessType}
-                onChange={handleChange}
-              >
-                <option value="Electronics">Electronics</option>
-                <option value="Fashion">Fashion</option>
-                <option value="Home & Kitchen">Home & Kitchen</option>
-                <option value="Books">Books</option>
-                <option value="Sports">Sports</option>
-              </select>
-            </div>
-
-            <div className={`${styles.field} ${styles.fullWidth}`}>
-              <label htmlFor="businessAddress">Business Address</label>
-              <textarea
-                id="businessAddress"
-                name="businessAddress"
-                rows="3"
-                value={profile.businessAddress}
-                onChange={handleChange}
-                required
-              />
-            </div>
-
-            <div className={`${styles.field} ${styles.fullWidth}`}>
-              <label htmlFor="description">Business Description</label>
-              <textarea
-                id="description"
-                name="description"
-                rows="4"
-                value={profile.description}
-                onChange={handleChange}
+              <label htmlFor="sellerStatus">Seller Status</label>
+              <input
+                id="sellerStatus"
+                value={statusLabel}
+                disabled
+                readOnly
               />
             </div>
           </div>
         </section>
 
         <div className={styles.formActions}>
-          <button type="submit" className={styles.saveButton}>
+          <button
+            type="submit"
+            className={styles.saveButton}
+            disabled={updateMutation.isPending}
+          >
             <Save size={18} />
-            Save Profile
+            {updateMutation.isPending ? 'Saving...' : 'Save Profile'}
           </button>
         </div>
       </form>
     </div>
+  )
+}
+
+function SellerProfile() {
+  const {
+    data,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: ['profile'],
+    queryFn: getUserProfile,
+  })
+
+  if (isLoading) {
+    return (
+      <div className={styles.page}>
+        <div className={styles.profileState}>Loading seller profile...</div>
+      </div>
+    )
+  }
+
+  if (isError) {
+    return (
+      <div className={styles.page}>
+        <div className={styles.profileState} role="alert">
+          <p>
+            {getApiErrorMessage(
+              error,
+              'Unable to load seller profile.',
+            )}
+          </p>
+          <button type="button" onClick={() => refetch()}>
+            Try Again
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  const profile = data?.user
+  if (!profile) {
+    return (
+      <div className={styles.page}>
+        <div className={styles.profileState}>
+          Profile information is unavailable.
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <SellerProfileForm
+      key={profile.userId}
+      profile={profile}
+    />
   )
 }
 

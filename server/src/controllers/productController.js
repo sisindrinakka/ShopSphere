@@ -6,6 +6,7 @@ import {
   getSellerProducts,
   updateProduct,
   deleteProduct,
+  reactivateProduct,
   getProductById
 } from '../models/productModel.js'
 
@@ -520,6 +521,39 @@ export const removeProduct = async (req, res, next) => {
       message: 'Product deleted successfully'
     })
 
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const reactivateSellerProduct = async (req, res, next) => {
+  try {
+    const sellerId = req.user.userId
+    const productId = Number(req.params.id)
+
+    if (
+      !Number.isSafeInteger(productId) ||
+      productId < 1
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid product ID'
+      })
+    }
+
+    const result = await reactivateProduct(productId, sellerId)
+
+    if (result.status === 'not_inactive_or_not_owned') {
+      return res.status(404).json({
+        success: false,
+        message: 'Inactive product not found or already active'
+      })
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Product reactivated successfully'
+    })
   } catch (error) {
     next(error)
   }

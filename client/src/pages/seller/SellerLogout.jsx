@@ -1,13 +1,22 @@
 
 import { useNavigate } from 'react-router-dom'
+import { useDispatch } from 'react-redux'
+import { useQueryClient } from '@tanstack/react-query'
 import { LogOut, ArrowLeft } from 'lucide-react'
+
+import { clearAuth } from '../../features/auth/authSlice'
 import styles from './SellerLogout.module.css'
 
 function SellerLogout() {
   const navigate = useNavigate()
+  const dispatch = useDispatch()
+  const queryClient = useQueryClient()
 
   const handleLogout = () => {
-    navigate('/')
+    localStorage.removeItem('token')
+    dispatch(clearAuth())
+    queryClient.clear()
+    navigate('/login', { replace: true })
   }
 
   return (

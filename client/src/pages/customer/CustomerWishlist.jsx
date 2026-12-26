@@ -15,6 +15,7 @@ import {
   getWishlist,
   removeWishlistItem,
 } from '../../services/wishlistService'
+import { addCartItem } from '../../services/cartService'
 
 function CustomerWishlist() {
   const navigate = useNavigate()
@@ -34,6 +35,91 @@ function CustomerWishlist() {
   const wishlist = data?.wishlist?.items || []
   const totalItems = data?.wishlist?.totalItems || 0
 
+  const addCartItemsMutation = useMutation({
+    mutationFn: async ({ products, moveFromWishlist }) =>
+      Promise.all(
+        products.map(async (product) => {
+          try {
+            await addCartItem(product.product_id, 1)
+          } catch (requestError) {
+            return {
+              cartAdded: false,
+              wishlistRemoved: false,
+              errorMessage:
+                requestError?.response?.data?.message ||
+                'Unable to add this product to your cart.',
+            }
+          }
+
+          if (!moveFromWishlist) {
+            return { cartAdded: true, wishlistRemoved: false }
+          }
+
+          try {
+            await removeWishlistItem(product.wishlist_item_id)
+            return { cartAdded: true, wishlistRemoved: true }
+          } catch (requestError) {
+            return {
+              cartAdded: true,
+              wishlistRemoved: false,
+              errorMessage:
+                requestError?.response?.data?.message ||
+                'The product was added to your cart but could not be removed from your wishlist.',
+            }
+          }
+        }),
+      ),
+    onSuccess: (results, variables) => {
+      const addedCount = results.filter((result) => result.cartAdded).length
+      const removedCount = results.filter(
+        (result) => result.wishlistRemoved,
+      ).length
+
+      if (addedCount === 0) {
+        alert(
+          results[0]?.errorMessage ||
+            'Unable to add products to your cart. Please try again.',
+        )
+      } else if (addedCount < results.length) {
+        alert(
+          `${addedCount} of ${results.length} available products were added to your cart.`,
+        )
+      } else if (
+        variables.moveFromWishlist &&
+        removedCount < addedCount
+      ) {
+        alert(
+          'Products were added to your cart, but some could not be removed from your wishlist.',
+        )
+      } else {
+        alert(
+          variables.moveFromWishlist
+            ? 'Available products moved to your cart.'
+            : 'Product added to your cart successfully.',
+        )
+      }
+    },
+    onSettled: async (_data, _error, variables) => {
+      const invalidations = [
+        queryClient.invalidateQueries({ queryKey: ['cart'] }),
+      ]
+
+      if (variables?.moveFromWishlist) {
+        invalidations.push(
+          queryClient.invalidateQueries({ queryKey: ['wishlist'] }),
+        )
+      }
+
+      await Promise.all(invalidations)
+    },
+    onError: (mutationError) => {
+      alert(
+        mutationError?.response?.data?.message ||
+          'Unable to update your cart. Please try again.',
+      )
+    },
+  })
+
   // Remove wishlist item
   const removeMutation = useMutation({
     mutationFn: removeWishlistItem,
@@ -42,6 +128,15 @@ function CustomerWishlist() {
         queryKey: ['wishlist'],
       })
     },
+    onError: (mutationError) => {
+      queryClient.invalidateQueries({
+        queryKey: ['wishlist'],
+      })
+      alert(
+        mutationError?.response?.data?.message ||
+          'Unable to remove this product. Please try again.',
+      )
+    },
   })
 
   const handleRemove = (wishlistItemId) => {
@@ -49,7 +144,12 @@ function CustomerWishlist() {
   }
 
   const handleAddToCart = (product) => {
-    alert('Cart integration will be added later.')
+    if (addCartItemsMutation.isPending) return
+
+    addCartItemsMutation.mutate({
+      products: [product],
+      moveFromWishlist: false,
+    })
   }
 
   const handleMoveAllToCart = () => {
@@ -62,7 +162,12 @@ function CustomerWishlist() {
       return
     }
 
-    alert('Cart integration will be added later.')
+    if (addCartItemsMutation.isPending) return
+
+    addCartItemsMutation.mutate({
+      products: availableProducts,
+      moveFromWishlist: true,
+    })
   }
 
   if (isLoading) {
@@ -118,9 +223,12 @@ function CustomerWishlist() {
             <button
               type="button"
               onClick={handleMoveAllToCart}
+              disabled={addCartItemsMutation.isPending}
             >
               <ShoppingCart size={17} />
-              Move Available Items to Cart
+              {addCartItemsMutation.isPending
+                ? 'Updating Cart...'
+                : 'Move Available Items to Cart'}
             </button>
           </div>
 
@@ -154,7 +262,10 @@ function CustomerWishlist() {
                       onClick={() =>
                         handleRemove(product.wishlist_item_id)
                       }
-                      disabled={removeMutation.isPending}
+                      disabled={
+                        removeMutation.isPending ||
+                        addCartItemsMutation.isPending
+                      }
                       aria-label={`Remove ${product.product_name} from wishlist`}
                     >
                       <Trash2 size={17} />
@@ -183,7 +294,9 @@ function CustomerWishlist() {
                       <button
                         type="button"
                         className={styles.addToCart}
-                        disabled={!isInStock}
+                        disabled={
+                          !isInStock || addCartItemsMutation.isPending
+                        }
                         onClick={() => handleAddToCart(product)}
                       >
                         <ShoppingCart size={16} />

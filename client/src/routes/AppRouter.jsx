@@ -4,6 +4,7 @@ import { Routes, Route } from 'react-router-dom'
 import LandingPage from '../pages/public/LandingPage'
 import LoginPage from '../pages/public/LoginPage'
 import RegisterPage from '../pages/public/RegisterPage'
+import ForgotPassword from '../pages/public/ForgotPassword'
 
 import ProtectedRoute from '../features/auth/ProtectedRoute'
 
@@ -32,6 +33,7 @@ import SellerProducts from '../pages/seller/SellerProducts'
 import SellerAddProduct from '../pages/seller/SellerAddProduct'
 import SellerEditProduct from '../pages/seller/SellerEditProduct'
 import SellerOrders from '../pages/seller/SellerOrders'
+import SellerOrderDetails from '../pages/seller/SellerOrderDetails'
 import SellerReports from '../pages/seller/SellerReports'
 import SellerNotifications from '../pages/seller/SellerNotifications'
 import SellerProfile from '../pages/seller/SellerProfile'
@@ -58,6 +60,7 @@ function AppRouter() {
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
 
       {/* Customer Protected Routes */}
       <Route element={<ProtectedRoute allowedRoles={['customer']} />}>
@@ -105,6 +108,10 @@ function AppRouter() {
             <Route path="products/add" element={<SellerAddProduct />} />
             <Route path="products/edit/:id" element={<SellerEditProduct />} />
             <Route path="orders" element={<SellerOrders />} />
+            <Route
+              path="orders/:sellerOrderId"
+              element={<SellerOrderDetails />}
+            />
             <Route path="reports" element={<SellerReports />} />
             <Route path="notifications" element={<SellerNotifications />} />
             <Route path="profile" element={<SellerProfile />} />

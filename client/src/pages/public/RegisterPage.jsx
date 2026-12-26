@@ -13,6 +13,7 @@ function RegisterPage() {
   const [role, setRole] = useState('customer')
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
+  const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
 
@@ -31,12 +32,20 @@ function RegisterPage() {
       return
     }
 
+    if (phone && !/^[6-9]\d{9}$/.test(phone)) {
+      setError(
+        'Enter a valid 10-digit Indian mobile number or leave it empty.',
+      )
+      return
+    }
+
     try {
       setLoading(true)
 
       const response = await registerUser({
         fullName,
         email,
+        phone: phone || null,
         password,
         role,
       })
@@ -134,6 +143,20 @@ function RegisterPage() {
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               required
+            />
+
+            <label htmlFor="phone">Phone Number (Optional)</label>
+            <input
+              id="phone"
+              type="tel"
+              inputMode="numeric"
+              pattern="[6-9][0-9]{9}"
+              maxLength={10}
+              placeholder="10-digit Indian mobile number"
+              value={phone}
+              onChange={(event) =>
+                setPhone(event.target.value.replace(/\D/g, '').slice(0, 10))
+              }
             />
 
             <label htmlFor="password">Password</label>

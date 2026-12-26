@@ -247,6 +247,27 @@
   font-size: 13px;
 }
 
+.errorMessage {
+  margin-bottom: 20px;
+  padding: 13px 15px;
+  border-radius: 7px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 13px;
+}
+
+.emptyState button {
+  margin-top: 14px;
+  padding: 9px 13px;
+  border: none;
+  border-radius: 7px;
+  background: #0866e8;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
 @media (max-width: 650px) {
   .header {
     align-items: flex-start;
