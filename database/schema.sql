@@ -153,6 +153,7 @@ CREATE TABLE seller_notifications (
     message VARCHAR(500) NOT NULL,
     reference_type VARCHAR(30) NULL,
     reference_id BIGINT UNSIGNED NULL,
+    event_key CHAR(36) NOT NULL DEFAULT '',
     is_read BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
@@ -164,7 +165,27 @@ CREATE TABLE seller_notifications (
     INDEX idx_seller_notifications_owner
         (seller_id, is_read, created_at),
     UNIQUE INDEX uq_seller_notification_event
-        (seller_id, type, reference_type, reference_id)
+        (seller_id, type, reference_type, reference_id, event_key)
+);
+
+CREATE TABLE admin_notifications (
+    notification_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    type ENUM(
+        'customer_registration',
+        'seller_registration',
+        'order'
+    ) NOT NULL,
+    title VARCHAR(150) NOT NULL,
+    message VARCHAR(500) NOT NULL,
+    reference_type VARCHAR(30) NOT NULL,
+    reference_id BIGINT UNSIGNED NOT NULL,
+    is_read BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT uq_admin_notification_event
+        UNIQUE (type, reference_type, reference_id),
+    INDEX idx_admin_notifications_unread
+        (is_read, created_at)
 );
 
 CREATE TABLE order_items (

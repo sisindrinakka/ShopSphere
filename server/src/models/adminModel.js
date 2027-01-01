@@ -10,7 +10,6 @@ export const getAdminDashboardStats = async () => {
       SUM(CASE WHEN role = 'seller' THEN 1 ELSE 0 END) AS total_sellers,
       SUM(CASE WHEN role = 'admin' THEN 1 ELSE 0 END) AS total_admins
     FROM users
-    WHERE is_active = 1
   `)
 
   const [sellers] = await pool.execute(`
@@ -19,7 +18,7 @@ export const getAdminDashboardStats = async () => {
       SUM(CASE WHEN seller_status = 'pending' THEN 1 ELSE 0 END) AS pending_sellers,
       SUM(CASE WHEN seller_status = 'rejected' THEN 1 ELSE 0 END) AS rejected_sellers
     FROM users
-    WHERE role = 'seller' AND is_active = 1
+    WHERE role = 'seller'
   `)
 
   const [products] = await pool.execute(`
@@ -58,6 +57,7 @@ export const getAdminDashboardStats = async () => {
 export const getAllUsers = async ({
   search = '',
   role = '',
+  status = '',
   page = 1,
   limit = 10
 }) => {
@@ -74,6 +74,11 @@ export const getAllUsers = async ({
   if (role && ['customer', 'seller', 'admin'].includes(role)) {
     conditions.push('role = ?')
     values.push(role)
+  }
+
+  if (status === 'active' || status === 'inactive') {
+    conditions.push('is_active = ?')
+    values.push(status === 'active' ? 1 : 0)
   }
 
   const whereClause = conditions.length
@@ -287,6 +292,17 @@ export const deactivateAnyProduct = async (productId) => {
   return result.affectedRows
 }
 
+export const updateAnyProductStatus = async (productId, isActive) => {
+  const [result] = await pool.execute(
+    `UPDATE products
+     SET is_active = ?
+     WHERE product_id = ?`,
+    [isActive, productId]
+  )
+
+  return result.affectedRows
+}
+
 
 // Get all orders
 export const getAllOrders = async ({ search = '', status = '' }) => {
@@ -318,7 +334,13 @@ export const getAllOrders = async ({ search = '', status = '' }) => {
        o.total_amount,
        o.shipping_address,
        o.order_status,
-       o.created_at
+       o.created_at,
+       (
+         SELECT COUNT(*)
+         FROM order_items oi
+         JOIN seller_orders so ON oi.seller_order_id = so.seller_order_id
+         WHERE so.order_id = o.order_id
+       ) AS item_count
      FROM orders o
      JOIN users u ON o.user_id = u.user_id
      ${whereClause}
@@ -521,16 +543,29 @@ export const getSalesSummary = async () => {
   return rows[0]
 }
 
-// 10. Monthly Revenue Report (Last 6 Months)
-export const getMonthlyRevenue = async () => {
-  const [rows] = await pool.query(`
+// 10. Monthly Revenue Report
+export const getMonthlyRevenue = async (months = 6) => {
+  const monthOffset = new Map([
+    [3, 2],
+    [6, 5],
+    [12, 11]
+  ]).get(months)
+
+  if (monthOffset === undefined) {
+    throw new Error('INVALID_REPORT_MONTHS')
+  }
+
+  const [rows] = await pool.execute(`
     SELECT
       DATE_FORMAT(created_at, '%Y-%m') AS month,
       COALESCE(SUM(total_amount), 0) AS revenue,
       COUNT(*) AS totalOrders
     FROM orders
     WHERE order_status = 'delivered'
-      AND created_at >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)
+      AND created_at >= DATE_SUB(
+        DATE_FORMAT(CURDATE(), '%Y-%m-01'),
+        INTERVAL ${monthOffset} MONTH
+      )
     GROUP BY DATE_FORMAT(created_at, '%Y-%m')
     ORDER BY month ASC
   `)
@@ -544,6 +579,7 @@ export const getTopSellingProducts = async () => {
     SELECT
       oi.product_id,
       oi.product_name,
+      c.category_name AS category,
       SUM(oi.quantity) AS totalQuantitySold,
       SUM(oi.subtotal) AS totalRevenue
     FROM order_items oi
@@ -551,8 +587,12 @@ export const getTopSellingProducts = async () => {
       ON oi.seller_order_id = so.seller_order_id
     JOIN orders o
       ON so.order_id = o.order_id
+    LEFT JOIN products p
+      ON p.product_id = oi.product_id
+    LEFT JOIN categories c
+      ON c.category_id = p.category_id
     WHERE o.order_status = 'delivered'
-    GROUP BY oi.product_id, oi.product_name
+    GROUP BY oi.product_id, oi.product_name, c.category_name
     ORDER BY totalQuantitySold DESC
     LIMIT 10
   `)

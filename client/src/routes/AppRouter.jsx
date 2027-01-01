@@ -36,6 +36,7 @@ import SellerOrders from '../pages/seller/SellerOrders'
 import SellerOrderDetails from '../pages/seller/SellerOrderDetails'
 import SellerReports from '../pages/seller/SellerReports'
 import SellerNotifications from '../pages/seller/SellerNotifications'
+import SellerReviews from '../pages/seller/SellerReviews'
 import SellerProfile from '../pages/seller/SellerProfile'
 import SellerChangePassword from '../pages/seller/SellerChangePassword'
 import SellerLogout from '../pages/seller/SellerLogout'
@@ -46,6 +47,7 @@ import AdminDashboard from '../pages/admin/AdminDashboard'
 import AdminUsers from '../pages/admin/AdminUsers'
 import AdminSellers from '../pages/admin/AdminSellers'
 import AdminProducts from '../pages/admin/AdminProducts'
+import AdminCategories from '../pages/admin/AdminCategories'
 import AdminOrders from '../pages/admin/AdminOrders'
 import AdminReports from '../pages/admin/AdminReports'
 import AdminNotifications from '../pages/admin/AdminNotifications'
@@ -113,6 +115,7 @@ function AppRouter() {
               element={<SellerOrderDetails />}
             />
             <Route path="reports" element={<SellerReports />} />
+            <Route path="reviews" element={<SellerReviews />} />
             <Route path="notifications" element={<SellerNotifications />} />
             <Route path="profile" element={<SellerProfile />} />
             <Route path="change-password" element={<SellerChangePassword />} />
@@ -127,6 +130,7 @@ function AppRouter() {
           <Route path="users" element={<AdminUsers />} />
           <Route path="sellers" element={<AdminSellers />} />
           <Route path="products" element={<AdminProducts />} />
+          <Route path="categories" element={<AdminCategories />} />
           <Route path="orders" element={<AdminOrders />} />
           <Route path="reports" element={<AdminReports />} />
           <Route path="notifications" element={<AdminNotifications />} />

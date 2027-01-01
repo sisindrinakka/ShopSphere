@@ -1,5 +1,5 @@
-
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Search,
   Users,
@@ -9,74 +9,95 @@ import {
   Ban,
   CheckCircle,
 } from 'lucide-react'
+import { getAdminUsers, updateAdminUserStatus } from '../../services/adminService'
 import styles from './AdminUsers.module.css'
 
-const initialUsers = [
-  { id: 1, name: 'Rahul Kumar', email: 'rahul@example.com', phone: '9876543210', role: 'Customer', status: 'Active', date: '18 Dec 2026' },
-  { id: 2, name: 'Priya Sharma', email: 'priya@example.com', phone: '9876543211', role: 'Customer', status: 'Active', date: '17 Dec 2026' },
-  { id: 3, name: 'Tech World', email: 'tech@example.com', phone: '9876543212', role: 'Seller', status: 'Active', date: '16 Dec 2026' },
-  { id: 4, name: 'Arjun Reddy', email: 'arjun@example.com', phone: '9876543213', role: 'Customer', status: 'Inactive', date: '15 Dec 2026' },
-  { id: 5, name: 'Fashion Hub', email: 'fashion@example.com', phone: '9876543214', role: 'Seller', status: 'Active', date: '14 Dec 2026' },
-  { id: 6, name: 'Sneha Rao', email: 'sneha@example.com', phone: '9876543215', role: 'Customer', status: 'Active', date: '12 Dec 2026' },
-]
+const getApiErrorMessage = (error, fallback) =>
+  error?.response?.data?.message || fallback
+
+const formatDate = (value) => {
+  const date = new Date(value)
+  return Number.isNaN(date.getTime())
+    ? 'Date unavailable'
+    : date.toLocaleDateString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    })
+}
+
+const titleCase = (value = '') =>
+  value.charAt(0).toUpperCase() + value.slice(1)
 
 function AdminUsers() {
-  const [users, setUsers] = useState(initialUsers)
+  const queryClient = useQueryClient()
   const [search, setSearch] = useState('')
-  const [roleFilter, setRoleFilter] = useState('All')
-  const [statusFilter, setStatusFilter] = useState('All')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
+  const [roleFilter, setRoleFilter] = useState('')
+  const [statusFilter, setStatusFilter] = useState('')
+  const [page, setPage] = useState(1)
   const [selectedUser, setSelectedUser] = useState(null)
+  const [mutationError, setMutationError] = useState('')
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => setDebouncedSearch(search), 300)
+    return () => window.clearTimeout(timeoutId)
+  }, [search])
 
-  const filteredUsers = users.filter((user) => {
-    const matchesSearch =
-      user.name.toLowerCase().includes(search.toLowerCase()) ||
-      user.email.toLowerCase().includes(search.toLowerCase())
+  const queryParams = {
+    search: debouncedSearch,
+    role: roleFilter,
+    status: statusFilter,
+    page,
+    limit: 10,
+  }
+  const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
+    queryKey: ['admin-users', queryParams],
+    queryFn: () => getAdminUsers(queryParams),
+  })
+  const users = data?.users || []
 
-    const matchesRole = roleFilter === 'All' || user.role === roleFilter
-    const matchesStatus = statusFilter === 'All' || user.status === statusFilter
-
-    return matchesSearch && matchesRole && matchesStatus
+  const statusMutation = useMutation({
+    mutationFn: ({ userId, isActive }) =>
+      updateAdminUserStatus(userId, isActive),
+    onSuccess: async () => {
+      setMutationError('')
+      await queryClient.invalidateQueries({ queryKey: ['admin-users'] })
+    },
+    onError: (requestError) => {
+      setMutationError(
+        getApiErrorMessage(requestError, 'Unable to update user status.'),
+      )
+    },
   })
 
-  const toggleStatus = (id) => {
-    setUsers((previousUsers) =>
-      previousUsers.map((user) =>
-        user.id === id
-          ? { ...user, status: user.status === 'Active' ? 'Inactive' : 'Active' }
-          : user,
-      ),
-    )
+  const resetPage = (setter, value) => {
+    setter(value)
+    setPage(1)
   }
-
-  const customerCount = users.filter((user) => user.role === 'Customer').length
-  const sellerCount = users.filter((user) => user.role === 'Seller').length
-  const activeCount = users.filter((user) => user.status === 'Active').length
 
   return (
     <div className={styles.page}>
       <div className={styles.heading}>
-        <div>
-          <h1>Users Management</h1>
-          <p>Manage customer and seller accounts on ShopSphere.</p>
-        </div>
+        <h1>Users Management</h1>
+        <p>Manage customer and seller accounts on ShopSphere.</p>
       </div>
 
       <div className={styles.summaryGrid}>
         <div className={styles.summaryCard}>
           <Users size={24} />
-          <div><p>Total Users</p><h2>{users.length}</h2></div>
+          <div><p>Total Matching Users</p><h2>{data?.totalUsers ?? '—'}</h2></div>
         </div>
         <div className={styles.summaryCard}>
           <UserRound size={24} />
-          <div><p>Customers</p><h2>{customerCount}</h2></div>
+          <div><p>Customers on Page</p><h2>{users.filter((user) => user.role === 'customer').length}</h2></div>
         </div>
         <div className={styles.summaryCard}>
           <Store size={24} />
-          <div><p>Sellers</p><h2>{sellerCount}</h2></div>
+          <div><p>Sellers on Page</p><h2>{users.filter((user) => user.role === 'seller').length}</h2></div>
         </div>
         <div className={styles.summaryCard}>
           <CheckCircle size={24} />
-          <div><p>Active Users</p><h2>{activeCount}</h2></div>
+          <div><p>Active on Page</p><h2>{users.filter((user) => Boolean(user.is_active)).length}</h2></div>
         </div>
       </div>
 
@@ -85,109 +106,162 @@ function AdminUsers() {
           <div className={styles.searchBox}>
             <Search size={19} />
             <input
-              type="text"
+              type="search"
               placeholder="Search name or email..."
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => resetPage(setSearch, event.target.value)}
             />
           </div>
-
-          <select value={roleFilter} onChange={(event) => setRoleFilter(event.target.value)}>
-            <option value="All">All Roles</option>
-            <option value="Customer">Customers</option>
-            <option value="Seller">Sellers</option>
+          <select
+            value={roleFilter}
+            onChange={(event) => resetPage(setRoleFilter, event.target.value)}
+            aria-label="Filter by role"
+          >
+            <option value="">All Roles</option>
+            <option value="customer">Customers</option>
+            <option value="seller">Sellers</option>
+            <option value="admin">Administrators</option>
           </select>
-
-          <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
-            <option value="All">All Status</option>
-            <option value="Active">Active</option>
-            <option value="Inactive">Inactive</option>
+          <select
+            value={statusFilter}
+            onChange={(event) => resetPage(setStatusFilter, event.target.value)}
+            aria-label="Filter by status"
+          >
+            <option value="">All Status</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
           </select>
         </div>
 
-        <div className={styles.tableWrapper}>
-          <table>
-            <thead>
-              <tr>
-                <th>User</th>
-                <th>Phone</th>
-                <th>Role</th>
-                <th>Joined Date</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredUsers.map((user) => (
-                <tr key={user.id}>
-                  <td>
-                    <div className={styles.userCell}>
-                      <div className={styles.avatar}>{user.name.charAt(0)}</div>
-                      <div>
-                        <strong>{user.name}</strong>
-                        <small>{user.email}</small>
-                      </div>
-                    </div>
-                  </td>
-                  <td>{user.phone}</td>
-                  <td>
-                    <span className={`${styles.role} ${user.role === 'Seller' ? styles.seller : styles.customer}`}>
-                      {user.role}
-                    </span>
-                  </td>
-                  <td>{user.date}</td>
-                  <td>
-                    <span className={`${styles.status} ${user.status === 'Active' ? styles.active : styles.inactive}`}>
-                      {user.status}
-                    </span>
-                  </td>
-                  <td>
-                    <div className={styles.actions}>
-                      <button
-                        className={styles.viewButton}
-                        title="View user"
-                        onClick={() => setSelectedUser(user)}
-                      >
-                        <Eye size={17} />
-                      </button>
-                      <button
-                        className={user.status === 'Active' ? styles.deactivateButton : styles.activateButton}
-                        title={user.status === 'Active' ? 'Deactivate user' : 'Activate user'}
-                        onClick={() => toggleStatus(user.id)}
-                      >
-                        {user.status === 'Active' ? <Ban size={17} /> : <CheckCircle size={17} />}
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-              {filteredUsers.length === 0 && (
-                <tr>
-                  <td colSpan="6" className={styles.empty}>No users found.</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+        {mutationError && <p className={styles.errorMessage} role="alert">{mutationError}</p>}
+        {isLoading ? (
+          <div className={styles.empty} role="status">Loading users...</div>
+        ) : isError ? (
+          <div className={styles.errorState} role="alert">
+            <p>{getApiErrorMessage(error, 'Unable to load users.')}</p>
+            <button type="button" onClick={() => refetch()} disabled={isFetching}>
+              {isFetching ? 'Retrying...' : 'Try again'}
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className={styles.tableWrapper}>
+              <table>
+                <thead>
+                  <tr>
+                    <th>User</th>
+                    <th>Phone</th>
+                    <th>Role</th>
+                    <th>Joined Date</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {users.map((user) => {
+                    const isActive = Boolean(user.is_active)
+                    const role = titleCase(user.role)
+                    return (
+                      <tr key={user.user_id}>
+                        <td>
+                          <div className={styles.userCell}>
+                            <div className={styles.avatar}>
+                              {user.full_name?.charAt(0) || '?'}
+                            </div>
+                            <div>
+                              <strong>{user.full_name}</strong>
+                              <small>{user.email}</small>
+                            </div>
+                          </div>
+                        </td>
+                        <td>{user.phone || '—'}</td>
+                        <td>
+                          <span className={`${styles.role} ${user.role === 'seller' ? styles.seller : styles.customer}`}>
+                            {role}
+                          </span>
+                        </td>
+                        <td>{formatDate(user.created_at)}</td>
+                        <td>
+                          <span className={`${styles.status} ${isActive ? styles.active : styles.inactive}`}>
+                            {isActive ? 'Active' : 'Inactive'}
+                          </span>
+                        </td>
+                        <td>
+                          <div className={styles.actions}>
+                            <button
+                              className={styles.viewButton}
+                              title="View user"
+                              aria-label={`View ${user.full_name}`}
+                              onClick={() => setSelectedUser(user)}
+                            >
+                              <Eye size={17} />
+                            </button>
+                            {user.role !== 'admin' && (
+                              <button
+                                className={isActive ? styles.deactivateButton : styles.activateButton}
+                                title={isActive ? 'Deactivate user' : 'Activate user'}
+                                aria-label={`${isActive ? 'Deactivate' : 'Activate'} ${user.full_name}`}
+                                disabled={statusMutation.isPending}
+                                onClick={() => statusMutation.mutate({
+                                  userId: user.user_id,
+                                  isActive: isActive ? 0 : 1,
+                                })}
+                              >
+                                {isActive ? <Ban size={17} /> : <CheckCircle size={17} />}
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                  {users.length === 0 && (
+                    <tr><td colSpan="6" className={styles.empty}>No users found.</td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
 
-        <p className={styles.resultCount}>
-          Showing {filteredUsers.length} of {users.length} users
-        </p>
+            <div className={styles.pagination}>
+              <p>
+                Showing {users.length} of {data?.totalUsers || 0} matching users
+              </p>
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setPage((current) => Math.max(1, current - 1))}
+                  disabled={page <= 1 || isFetching}
+                >
+                  Previous
+                </button>
+                <span>Page {data?.currentPage || page} of {Math.max(data?.totalPages || 1, 1)}</span>
+                <button
+                  type="button"
+                  onClick={() => setPage((current) =>
+                    Math.min(data?.totalPages || current, current + 1))}
+                  disabled={page >= (data?.totalPages || 1) || isFetching}
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          </>
+        )}
       </section>
 
       {selectedUser && (
         <div className={styles.modalOverlay} onClick={() => setSelectedUser(null)}>
           <div className={styles.modal} onClick={(event) => event.stopPropagation()}>
-            <button className={styles.closeButton} onClick={() => setSelectedUser(null)}>×</button>
+            <button className={styles.closeButton} onClick={() => setSelectedUser(null)} aria-label="Close details">×</button>
             <h2>User Details</h2>
-            <div className={styles.modalAvatar}>{selectedUser.name.charAt(0)}</div>
-            <h3>{selectedUser.name}</h3>
+            <div className={styles.modalAvatar}>{selectedUser.full_name?.charAt(0) || '?'}</div>
+            <h3>{selectedUser.full_name}</h3>
             <p>{selectedUser.email}</p>
             <div className={styles.details}>
-              <div><span>Phone</span><strong>{selectedUser.phone}</strong></div>
-              <div><span>Role</span><strong>{selectedUser.role}</strong></div>
-              <div><span>Status</span><strong>{selectedUser.status}</strong></div>
-              <div><span>Joined</span><strong>{selectedUser.date}</strong></div>
+              <div><span>Phone</span><strong>{selectedUser.phone || '—'}</strong></div>
+              <div><span>Role</span><strong>{titleCase(selectedUser.role)}</strong></div>
+              <div><span>Status</span><strong>{selectedUser.is_active ? 'Active' : 'Inactive'}</strong></div>
+              <div><span>Joined</span><strong>{formatDate(selectedUser.created_at)}</strong></div>
             </div>
           </div>
         </div>

@@ -18,7 +18,13 @@ import { getAdminDashboardStats,
   getOrderStatistics,
   getAllProducts,
   updateAnyProduct,
+  updateAnyProductStatus,
  } from '../models/adminModel.js'
+import {
+  getAdminNotifications as getAdminNotificationsModel,
+  markAdminNotificationRead as markAdminNotificationReadModel,
+  markAllAdminNotificationsRead as markAllAdminNotificationsReadModel,
+} from '../models/adminNotificationModel.js'
 
 // Get Admin Dashboard Statistics
 export const getAdminDashboard = async (req, res) => {
@@ -46,6 +52,7 @@ export const getUsersList = async (req, res) => {
     const {
       search = '',
       role = '',
+      status = '',
       page = 1,
       limit = 10
     } = req.query
@@ -71,9 +78,24 @@ export const getUsersList = async (req, res) => {
       })
     }
 
+    if (status && !['active', 'inactive'].includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid user status'
+      })
+    }
+
+    if (typeof search !== 'string' || search.length > 100) {
+      return res.status(400).json({
+        success: false,
+        message: 'Search must be a string of at most 100 characters'
+      })
+    }
+
     const result = await getAllUsers({
       search,
       role,
+      status,
       page: pageNumber,
       limit: limitNumber
     })
@@ -97,6 +119,13 @@ export const getUsersList = async (req, res) => {
 export const getSellersList = async (req, res) => {
   try {
     const { search = '', status = '' } = req.query
+
+    if (typeof search !== 'string' || search.length > 100) {
+      return res.status(400).json({
+        success: false,
+        message: 'Search must be a string of at most 100 characters'
+      })
+    }
 
     if (status && !['pending', 'approved', 'rejected'].includes(status)) {
       return res.status(400).json({
@@ -178,6 +207,13 @@ export const getAdminProducts = async (req, res) => {
   try {
     const { search = '', categoryId = '' } = req.query
 
+    if (typeof search !== 'string' || search.length > 100) {
+      return res.status(400).json({
+        success: false,
+        message: 'Search must be a string of at most 100 characters'
+      })
+    }
+
     if (
       categoryId &&
       (!Number.isInteger(Number(categoryId)) || Number(categoryId) <= 0)
@@ -201,6 +237,47 @@ export const getAdminProducts = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: 'Unable to fetch products'
+    })
+  }
+}
+
+export const changeAdminProductStatus = async (req, res) => {
+  try {
+    const productId = Number(req.params.productId)
+    if (!Number.isInteger(productId) || productId <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid product ID'
+      })
+    }
+
+    const isActive = Number(req.body.is_active)
+    if (![0, 1].includes(isActive)) {
+      return res.status(400).json({
+        success: false,
+        message: 'is_active must be 0 or 1'
+      })
+    }
+
+    const affectedRows = await updateAnyProductStatus(productId, isActive)
+    if (!affectedRows) {
+      return res.status(404).json({
+        success: false,
+        message: 'Product not found or status unchanged'
+      })
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: isActive
+        ? 'Product activated successfully'
+        : 'Product deactivated successfully'
+    })
+  } catch (error) {
+    console.error('Admin Product Status Error:', error.message)
+    return res.status(500).json({
+      success: false,
+      message: 'Unable to update product status'
     })
   }
 }
@@ -319,6 +396,13 @@ export const getAdminOrders = async (req, res) => {
   try {
     const { search = '', status = '' } = req.query
 
+    if (typeof search !== 'string' || search.length > 100) {
+      return res.status(400).json({
+        success: false,
+        message: 'Search must be a string of at most 100 characters'
+      })
+    }
+
     if (status && !allowedOrderStatuses.includes(status)) {
       return res.status(400).json({
         success: false,
@@ -413,6 +497,20 @@ export const changeAdminOrderStatus = async (req, res) => {
     })
   } catch (error) {
     console.error('Admin Update Order Error:', error)
+
+    if (error.message === 'ORDER_NOT_FOUND') {
+      return res.status(404).json({
+        success: false,
+        message: 'Order not found'
+      })
+    }
+
+    if (error.message === 'INVALID_ORDER_STATUS_TRANSITION') {
+      return res.status(400).json({
+        success: false,
+        message: 'This order cannot be moved to the selected status'
+      })
+    }
 
     return res.status(500).json({
       success: false,
@@ -633,8 +731,26 @@ export const getSalesSummaryReport = async (req, res) => {
 }
 
 export const getMonthlyRevenueReport = async (req, res) => {
+  const requestedMonths = req.query.months
+  const allowedMonthValues = ['3', '6', '12']
+
+  if (
+    requestedMonths !== undefined &&
+    (
+      typeof requestedMonths !== 'string' ||
+      !allowedMonthValues.includes(requestedMonths)
+    )
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: 'Months must be 3, 6, or 12'
+    })
+  }
+
+  const months = requestedMonths === undefined ? 6 : Number(requestedMonths)
+
   try {
-    const data = await getMonthlyRevenue()
+    const data = await getMonthlyRevenue(months)
 
     return res.status(200).json({
       success: true,
@@ -682,6 +798,69 @@ export const getOrderStatisticsReport = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: 'Unable to fetch order statistics'
+    })
+  }
+}
+
+export const getAdminNotifications = async (req, res) => {
+  try {
+    const data = await getAdminNotificationsModel()
+    return res.status(200).json({
+      success: true,
+      data
+    })
+  } catch (error) {
+    console.error('Admin Notifications Error:', error.message)
+    return res.status(500).json({
+      success: false,
+      message: 'Unable to fetch notifications'
+    })
+  }
+}
+
+export const markAdminNotificationRead = async (req, res) => {
+  try {
+    const notificationId = Number(req.params.notificationId)
+    if (!Number.isSafeInteger(notificationId) || notificationId <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid notification ID'
+      })
+    }
+
+    const result = await markAdminNotificationReadModel(notificationId)
+    if (!result.found) {
+      return res.status(404).json({
+        success: false,
+        message: 'Notification not found'
+      })
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Notification marked as read'
+    })
+  } catch (error) {
+    console.error('Mark Admin Notification Error:', error.message)
+    return res.status(500).json({
+      success: false,
+      message: 'Unable to update notification'
+    })
+  }
+}
+
+export const markAllAdminNotificationsRead = async (req, res) => {
+  try {
+    await markAllAdminNotificationsReadModel()
+    return res.status(200).json({
+      success: true,
+      message: 'All notifications marked as read'
+    })
+  } catch (error) {
+    console.error('Mark All Admin Notifications Error:', error.message)
+    return res.status(500).json({
+      success: false,
+      message: 'Unable to update notifications'
     })
   }
 }

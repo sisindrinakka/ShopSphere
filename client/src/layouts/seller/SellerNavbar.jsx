@@ -10,6 +10,7 @@ import {
   UserRound,
   LogOut,
   Bell,
+  Star,
 } from 'lucide-react'
 
 import styles from './SellerNavbar.module.css'
@@ -51,6 +52,11 @@ function SellerNavbar() {
             <Link to="/seller/orders">
               <ShoppingBag size={18} />
               Orders
+            </Link>
+
+            <Link to="/seller/reviews">
+              <Star size={18} />
+              Reviews
             </Link>
 
             <Link to="/seller/profile">

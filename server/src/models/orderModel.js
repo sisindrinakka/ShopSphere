@@ -1,4 +1,5 @@
 
+import { randomUUID } from 'node:crypto'
 import pool from '../config/db.js'
 import { createSellerNotification } from './notificationModel.js'
 
@@ -97,6 +98,15 @@ export const createOrder = async (userId, addressId) => {
     )
 
     const orderId = orderResult.insertId
+
+    await connection.execute(
+      `INSERT IGNORE INTO admin_notifications
+       (type, title, message, reference_type, reference_id)
+       VALUES ('order', 'New Order Received',
+         'A new customer order has been placed on ShopSphere.',
+         'order', ?)`,
+      [orderId]
+    )
 
     // 5. Group cart products by seller
     const sellerGroups = new Map()
@@ -382,7 +392,8 @@ export const cancelCustomerOrder = async (userId, orderId) => {
           'Stock Restored',
           `${productBefore[0].product_name} has been restocked to ${nextStock} units after order cancellation.`,
           'product_restock_cancellation',
-          item.product_id
+          item.product_id,
+          randomUUID()
         )
       }
     }

@@ -30,6 +30,10 @@ import {
   markSellerNotificationRead,
   markAllSellerNotificationsRead,
 } from '../models/notificationModel.js'
+import {
+  getSellerReviews,
+  getSellerReviewSummary,
+} from '../controllers/reviewController.js'
 
 const router = express.Router()
 
@@ -130,6 +134,20 @@ router.get(
       })
     }
   }
+)
+
+router.get(
+  '/reviews/summary',
+  protect,
+  authorizeApprovedSeller,
+  getSellerReviewSummary
+)
+
+router.get(
+  '/reviews',
+  protect,
+  authorizeApprovedSeller,
+  getSellerReviews
 )
 
 router.get(

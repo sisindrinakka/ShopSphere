@@ -1,120 +1,84 @@
-
 import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Bell,
   ShoppingBag,
   UserPlus,
   Store,
-  Package,
   CheckCheck,
-  Trash2,
   Filter,
+  Inbox,
 } from 'lucide-react'
+import {
+  getAdminNotifications,
+  markAdminNotificationRead,
+  markAllAdminNotificationsRead,
+} from '../../services/adminService'
 import styles from './AdminNotifications.module.css'
 
-const initialNotifications = [
-  {
-    id: 1,
-    type: 'seller',
-    title: 'New Seller Registration',
-    message: 'A new seller has submitted an application for approval.',
-    time: '5 minutes ago',
-    read: false,
-  },
-  {
-    id: 2,
-    type: 'order',
-    title: 'New Order Received',
-    message: 'A new customer order has been placed on ShopSphere.',
-    time: '25 minutes ago',
-    read: false,
-  },
-  {
-    id: 3,
-    type: 'user',
-    title: 'New Customer Registered',
-    message: 'A new customer has successfully registered.',
-    time: '1 hour ago',
-    read: true,
-  },
-  {
-    id: 4,
-    type: 'stock',
-    title: 'Low Stock Alert',
-    message: 'Samsung Galaxy S25 has low available stock.',
-    time: '3 hours ago',
-    read: false,
-  },
-  {
-    id: 5,
-    type: 'order',
-    title: 'Order Delivered',
-    message: 'An order has been marked as delivered.',
-    time: 'Yesterday',
-    read: true,
-  },
-  {
-    id: 6,
-    type: 'seller',
-    title: 'Seller Application Updated',
-    message: 'A seller application is waiting for admin review.',
-    time: 'Yesterday',
-    read: true,
-  },
-]
+const getApiErrorMessage = (error, fallback) =>
+  error?.response?.data?.message || fallback
 
-const notificationIcons = {
-  seller: Store,
-  order: ShoppingBag,
-  user: UserPlus,
-  stock: Package,
+const formatDate = (value) => {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return 'Date unavailable'
+  return date.toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
 }
 
 function AdminNotifications() {
-  const [notifications, setNotifications] = useState(
-    initialNotifications,
-  )
+  const queryClient = useQueryClient()
   const [filter, setFilter] = useState('all')
+  const [mutationError, setMutationError] = useState('')
+  const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
+    queryKey: ['admin-notifications'],
+    queryFn: getAdminNotifications,
+  })
 
-  const unreadCount = notifications.filter(
-    (notification) => !notification.read,
-  ).length
+  const refreshNotifications = async () => {
+    await queryClient.invalidateQueries({
+      queryKey: ['admin-notifications'],
+    })
+    setMutationError('')
+  }
 
-  const filteredNotifications = notifications.filter(
-    (notification) => {
-      if (filter === 'unread') return !notification.read
-      if (filter === 'read') return notification.read
-      return true
+  const markReadMutation = useMutation({
+    mutationFn: markAdminNotificationRead,
+    onSuccess: refreshNotifications,
+    onError: (requestError) => {
+      setMutationError(
+        getApiErrorMessage(requestError, 'Unable to update notification.'),
+      )
     },
-  )
+  })
 
-  const markAsRead = (id) => {
-    setNotifications((previous) =>
-      previous.map((notification) =>
-        notification.id === id
-          ? { ...notification, read: true }
-          : notification,
-      ),
-    )
-  }
+  const markAllMutation = useMutation({
+    mutationFn: markAllAdminNotificationsRead,
+    onSuccess: refreshNotifications,
+    onError: (requestError) => {
+      setMutationError(
+        getApiErrorMessage(requestError, 'Unable to update notifications.'),
+      )
+    },
+  })
 
-  const markAllAsRead = () => {
-    setNotifications((previous) =>
-      previous.map((notification) => ({
-        ...notification,
-        read: true,
-      })),
-    )
-  }
-
-  const deleteNotification = (id) => {
-    setNotifications((previous) =>
-      previous.filter((notification) => notification.id !== id),
-    )
-  }
+  const notifications = data?.notifications || []
+  const unreadCount = data?.unreadCount || 0
+  const filteredNotifications = notifications.filter((notification) => {
+    if (filter === 'unread') return !notification.is_read
+    if (filter === 'read') return Boolean(notification.is_read)
+    return true
+  })
 
   const getIcon = (type) => {
-    return notificationIcons[type] || Bell
+    if (type === 'seller_registration') return Store
+    if (type === 'customer_registration') return UserPlus
+    return ShoppingBag
   }
 
   return (
@@ -124,105 +88,116 @@ function AdminNotifications() {
           <h1>Notifications</h1>
           <p>Stay updated with important ShopSphere activities.</p>
         </div>
-
         <button
           className={styles.markAllButton}
-          onClick={markAllAsRead}
-          disabled={unreadCount === 0}
+          onClick={() => markAllMutation.mutate()}
+          disabled={unreadCount === 0 || markAllMutation.isPending || isLoading}
         >
           <CheckCheck size={17} />
-          Mark all as read
+          {markAllMutation.isPending ? 'Updating...' : 'Mark all as read'}
         </button>
       </div>
 
-      <div className={styles.summaryCard}>
-        <div className={styles.summaryIcon}>
-          <Bell size={24} />
+      {mutationError && (
+        <div className={styles.errorMessage} role="alert">
+          {mutationError}
         </div>
+      )}
 
-        <div>
-          <h2>{unreadCount} Unread Notifications</h2>
-          <p>You have {notifications.length} total notifications.</p>
+      {isLoading ? (
+        <div className={styles.emptyState} role="status">
+          <Bell size={38} />
+          <h3>Loading notifications</h3>
         </div>
-      </div>
-
-      <div className={styles.filterBar}>
-        <div className={styles.filterTitle}>
-          <Filter size={17} />
-          Filter:
-        </div>
-
-        {['all', 'unread', 'read'].map((item) => (
+      ) : isError ? (
+        <div className={styles.emptyState} role="alert">
+          <Bell size={38} />
+          <h3>Unable to load notifications</h3>
+          <p>{getApiErrorMessage(error, 'Please try again.')}</p>
           <button
-            key={item}
-            className={`${styles.filterButton} ${
-              filter === item ? styles.activeFilter : ''
-            }`}
-            onClick={() => setFilter(item)}
+            type="button"
+            onClick={() => refetch()}
+            disabled={isFetching}
           >
-            {item.charAt(0).toUpperCase() + item.slice(1)}
+            {isFetching ? 'Retrying...' : 'Try again'}
           </button>
-        ))}
-      </div>
-
-      <div className={styles.notificationList}>
-        {filteredNotifications.length === 0 ? (
-          <div className={styles.emptyState}>
-            <Bell size={38} />
-            <h3>No notifications found</h3>
-            <p>There are no notifications in this category.</p>
+        </div>
+      ) : (
+        <>
+          <div className={styles.summaryCard}>
+            <div className={styles.summaryIcon}><Bell size={24} /></div>
+            <div>
+              <h2>{unreadCount} Unread Notifications</h2>
+              <p>You have {data?.totalCount || 0} total notifications.</p>
+            </div>
           </div>
-        ) : (
-          filteredNotifications.map((notification) => {
-            const Icon = getIcon(notification.type)
 
-            return (
-              <div
-                key={notification.id}
-                className={`${styles.notificationCard} ${
-                  !notification.read ? styles.unread : ''
+          <div className={styles.filterBar}>
+            <div className={styles.filterTitle}><Filter size={17} />Filter:</div>
+            {['all', 'unread', 'read'].map((item) => (
+              <button
+                key={item}
+                className={`${styles.filterButton} ${
+                  filter === item ? styles.activeFilter : ''
                 }`}
+                onClick={() => setFilter(item)}
               >
-                <div className={styles.notificationIcon}>
-                  <Icon size={21} />
-                </div>
+                {item.charAt(0).toUpperCase() + item.slice(1)}
+              </button>
+            ))}
+          </div>
 
-                <div className={styles.notificationContent}>
-                  <div className={styles.notificationTitle}>
-                    <h3>{notification.title}</h3>
-                    {!notification.read && (
-                      <span className={styles.unreadBadge}>New</span>
-                    )}
-                  </div>
-
-                  <p>{notification.message}</p>
-                  <span className={styles.time}>{notification.time}</span>
-                </div>
-
-                <div className={styles.notificationActions}>
-                  {!notification.read && (
-                    <button
-                      title="Mark as read"
-                      onClick={() => markAsRead(notification.id)}
-                    >
-                      <CheckCheck size={18} />
-                    </button>
-                  )}
-
-                  <button
-                    title="Delete notification"
-                    onClick={() =>
-                      deleteNotification(notification.id)
-                    }
-                  >
-                    <Trash2 size={18} />
-                  </button>
-                </div>
+          <div className={styles.notificationList}>
+            {filteredNotifications.length === 0 ? (
+              <div className={styles.emptyState}>
+                <Inbox size={38} />
+                <h3>No notifications found</h3>
+                <p>There are no notifications in this category.</p>
               </div>
-            )
-          })
-        )}
-      </div>
+            ) : filteredNotifications.map((notification) => {
+              const Icon = getIcon(notification.type)
+              const isRead = Boolean(notification.is_read)
+
+              return (
+                <div
+                  key={notification.notification_id}
+                  className={`${styles.notificationCard} ${
+                    !isRead ? styles.unread : ''
+                  }`}
+                >
+                  <div className={styles.notificationIcon}>
+                    <Icon size={21} />
+                  </div>
+                  <div className={styles.notificationContent}>
+                    <div className={styles.notificationTitle}>
+                      <h3>{notification.title}</h3>
+                      {!isRead && <span className={styles.unreadBadge}>New</span>}
+                    </div>
+                    <p>{notification.message}</p>
+                    <span className={styles.time}>
+                      {formatDate(notification.created_at)}
+                    </span>
+                  </div>
+                  {!isRead && (
+                    <div className={styles.notificationActions}>
+                      <button
+                        title="Mark as read"
+                        aria-label="Mark as read"
+                        onClick={() =>
+                          markReadMutation.mutate(notification.notification_id)
+                        }
+                        disabled={markReadMutation.isPending}
+                      >
+                        <CheckCheck size={18} />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        </>
+      )}
     </div>
   )
 }

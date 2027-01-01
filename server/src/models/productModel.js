@@ -1,4 +1,5 @@
 
+import { randomUUID } from 'node:crypto'
 import pool from '../config/db.js'
 import { createSellerNotification } from './notificationModel.js'
 
@@ -253,7 +254,8 @@ export const updateProduct = async (
         'Stock Restored',
         `${existing[0].product_name} has been restocked to ${nextStock} units.`,
         'product_restock',
-        productId
+        productId,
+        randomUUID()
       )
     }
 

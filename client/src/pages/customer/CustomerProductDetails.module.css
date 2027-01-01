@@ -456,3 +456,267 @@
     flex-direction: column;
   }
 }
+
+.reviewsSection {
+  margin-top: 30px;
+  padding: 28px;
+  background: #ffffff;
+  border: 1px solid #d8e0e9;
+  border-radius: 14px;
+}
+
+.reviewsHeader,
+.reviewCardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.reviewsHeader {
+  margin-bottom: 20px;
+}
+
+.reviewsHeader h2 {
+  margin: 0 0 6px;
+  color: #071426;
+  font-size: 21px;
+}
+
+.reviewsHeader p {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.reviewAverage {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #071426;
+}
+
+.reviewAverage strong {
+  font-size: 22px;
+}
+
+.reviewStars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: #f59e0b;
+}
+
+.filledReviewStar {
+  fill: currentColor;
+}
+
+.emptyReviewStar {
+  color: #cbd5e1;
+}
+
+.reviewState {
+  padding: 22px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 14px;
+  text-align: center;
+}
+
+.reviewState p {
+  margin: 0 0 12px;
+}
+
+.reviewList {
+  display: grid;
+  gap: 12px;
+}
+
+.reviewCard {
+  padding: 18px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.reviewCardHeader {
+  align-items: flex-start;
+  margin-bottom: 10px;
+}
+
+.reviewCardHeader h3 {
+  margin: 0 0 7px;
+  color: #071426;
+  font-size: 14px;
+}
+
+.reviewCardHeader time {
+  color: #94a3b8;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.reviewCard > p {
+  margin: 0;
+  color: #475569;
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.reviewPagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 18px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.reviewPagination button,
+.reviewRetryButton {
+  padding: 8px 12px;
+  border: 1px solid #d8e0e9;
+  border-radius: 7px;
+  background: white;
+  color: #0866e8;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.reviewPagination button:disabled {
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+
+.reviewSuccess,
+.reviewError,
+.reviewEligibility {
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.reviewSuccess {
+  background: #e8f8ee;
+  color: #15803d;
+}
+
+.reviewError {
+  background: #fff1f2;
+  color: #be123c;
+}
+
+.reviewEligibility {
+  background: #e8f1ff;
+  color: #0754bd;
+}
+
+.reviewForm {
+  display: grid;
+  gap: 10px;
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.reviewForm h3 {
+  margin: 0 0 3px;
+  color: #071426;
+  font-size: 17px;
+}
+
+.ratingFieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ratingFieldset legend,
+.reviewForm label {
+  margin-bottom: 7px;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ratingPicker {
+  display: flex;
+  gap: 4px;
+}
+
+.ratingButton {
+  display: inline-flex;
+  padding: 3px;
+  border: 0;
+  background: transparent;
+  color: #f59e0b;
+  cursor: pointer;
+}
+
+.ratingButton:focus-visible,
+.reviewPagination button:focus-visible,
+.reviewRetryButton:focus-visible,
+.submitReviewButton:focus-visible {
+  outline: 2px solid #0866e8;
+  outline-offset: 2px;
+}
+
+.reviewForm textarea {
+  width: 100%;
+  min-height: 100px;
+  padding: 12px;
+  border: 1px solid #d8e0e9;
+  border-radius: 8px;
+  color: #071426;
+  font: inherit;
+  font-size: 13px;
+  resize: vertical;
+}
+
+.reviewCharacterCount {
+  justify-self: end;
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+.submitReviewButton {
+  justify-self: start;
+  min-height: 42px;
+  padding: 0 17px;
+  border: 0;
+  border-radius: 8px;
+  background: #0866e8;
+  color: white;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.submitReviewButton:hover {
+  background: #0754bd;
+}
+
+.submitReviewButton:disabled {
+  background: #94a3b8;
+  cursor: wait;
+}
+
+@media (max-width: 600px) {
+  .reviewsSection {
+    padding: 20px;
+  }
+
+  .reviewsHeader,
+  .reviewCardHeader {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .reviewAverage {
+    flex-wrap: wrap;
+  }
+}

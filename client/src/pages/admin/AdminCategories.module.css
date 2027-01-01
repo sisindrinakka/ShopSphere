@@ -1,0 +1,270 @@
+.page {
+  width: 100%;
+}
+
+.heading {
+  margin-bottom: 24px;
+}
+
+.heading h1 {
+  margin-bottom: 7px;
+  color: #071426;
+  font-size: 28px;
+}
+
+.heading p,
+.sectionHeading p,
+.listHeader p {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.contentGrid {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.8fr) minmax(0, 1.7fr);
+  align-items: start;
+  gap: 18px;
+}
+
+.formCard,
+.listCard {
+  min-width: 0;
+  padding: 22px;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 3px 14px rgba(7, 20, 38, 0.05);
+}
+
+.sectionHeading,
+.listHeader {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.sectionHeading h2,
+.listHeader h2 {
+  margin-bottom: 5px;
+  color: #071426;
+  font-size: 17px;
+}
+
+.icon {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: #dbeafe;
+  color: #0866e8;
+}
+
+.formCard label {
+  display: block;
+  margin: 13px 0 6px;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.formCard input,
+.formCard textarea {
+  width: 100%;
+  padding: 10px 11px;
+  border: 1px solid #dbe3ed;
+  border-radius: 7px;
+  color: #071426;
+  font: inherit;
+}
+
+.formCard textarea {
+  resize: vertical;
+}
+
+.formActions,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.formActions {
+  justify-content: flex-end;
+  margin-top: 18px;
+}
+
+.saveButton,
+.cancelButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 39px;
+  padding: 9px 13px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.saveButton {
+  border: 0;
+  background: #0866e8;
+  color: #ffffff;
+}
+
+.cancelButton {
+  border: 1px solid #dbe3ed;
+  background: #ffffff;
+  color: #475569;
+}
+
+.saveButton:disabled,
+.cancelButton:disabled,
+.actions button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.listHeader {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.searchBox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 190px;
+  padding: 0 10px;
+  border: 1px solid #dbe3ed;
+  border-radius: 7px;
+  color: #64748b;
+}
+
+.searchBox input {
+  width: 100%;
+  height: 38px;
+  border: 0;
+  outline: 0;
+  color: #071426;
+}
+
+.tableWrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.tableWrapper table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+
+.tableWrapper th,
+.tableWrapper td {
+  padding: 12px 10px;
+  border-bottom: 1px solid #e8edf3;
+  text-align: left;
+  font-size: 12px;
+}
+
+.tableWrapper th {
+  background: #f8fafc;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.tableWrapper td {
+  max-width: 240px;
+  overflow: hidden;
+  color: #334155;
+  text-overflow: ellipsis;
+}
+
+.tableWrapper td strong {
+  color: #071426;
+}
+
+.actions button {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 7px;
+  background: #dbeafe;
+  color: #0866e8;
+  cursor: pointer;
+}
+
+.actions button:last-child {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.empty {
+  padding: 32px 12px !important;
+  color: #64748b !important;
+  text-align: center !important;
+}
+
+.state {
+  padding: 30px 12px;
+  color: #64748b;
+  text-align: center;
+}
+
+.state button {
+  margin-top: 10px;
+  padding: 8px 13px;
+  border: 0;
+  border-radius: 7px;
+  background: #0866e8;
+  color: white;
+  cursor: pointer;
+}
+
+.errorMessage,
+.successMessage {
+  margin-bottom: 15px;
+  padding: 11px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.errorMessage {
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.successMessage {
+  border: 1px solid #bbf7d0;
+  background: #f0fdf4;
+  color: #15803d;
+}
+
+@media (max-width: 900px) {
+  .contentGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .formCard,
+  .listCard {
+    padding: 15px;
+  }
+
+  .listHeader {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .searchBox {
+    min-height: 40px;
+  }
+}

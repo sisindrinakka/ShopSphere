@@ -1,0 +1,399 @@
+.page {
+  width: 100%;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 25px;
+}
+
+.header h1 {
+  margin-bottom: 8px;
+  color: #071426;
+  font-size: 28px;
+}
+
+.header p,
+.sectionHeader p {
+  color: #64748b;
+  font-size: 14px;
+}
+
+.readOnlyBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border: 1px solid #bae6fd;
+  border-radius: 20px;
+  background: #ecfeff;
+  color: #087e9b;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.summaryGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.summaryCard,
+.reviewsSection {
+  padding: 22px;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 3px 15px rgba(7, 20, 38, 0.05);
+}
+
+.summaryCard {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 104px;
+}
+
+.summaryCard p {
+  margin-bottom: 8px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.summaryCard strong {
+  color: #071426;
+  font-size: 24px;
+}
+
+.summaryIcon {
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: #dbeafe;
+  color: #0866e8;
+}
+
+.reviewIcon {
+  background: #cffafe;
+  color: #0891b2;
+}
+
+.productIcon {
+  background: #e0e7ff;
+  color: #4f46e5;
+}
+
+.averageRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: #f59e0b;
+}
+
+.filledStar {
+  fill: currentColor;
+}
+
+.emptyStar {
+  color: #cbd5e1;
+}
+
+.distributionCard {
+  grid-column: 1 / -1;
+  display: block;
+}
+
+.distributionHeader {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-bottom: 16px;
+}
+
+.distributionHeader p {
+  margin-bottom: 4px;
+  color: #071426;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.distributionHeader span {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.distributionList {
+  display: grid;
+  gap: 9px;
+}
+
+.distributionRow {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 34px;
+  align-items: center;
+  gap: 10px;
+  color: #475569;
+  font-size: 12px;
+}
+
+.distributionRow > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.distributionRow > span:first-child svg {
+  color: #f59e0b;
+  fill: currentColor;
+}
+
+.barTrack {
+  height: 9px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #e2e8f0;
+}
+
+.barTrack span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #0866e8, #12b8f5);
+}
+
+.distributionCount {
+  text-align: right;
+}
+
+.reviewsSection {
+  margin-bottom: 25px;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 22px;
+}
+
+.sectionHeader h2 {
+  margin-bottom: 6px;
+  color: #071426;
+  font-size: 19px;
+}
+
+.sectionHeader p {
+  font-size: 12px;
+}
+
+.filters {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.filters label {
+  display: grid;
+  gap: 5px;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.filters select {
+  min-width: 126px;
+  height: 38px;
+  padding: 7px 10px;
+  border: 1px solid #d5dce5;
+  border-radius: 7px;
+  outline-color: #0866e8;
+  background: #ffffff;
+  color: #334155;
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.reviewList {
+  display: grid;
+  gap: 13px;
+}
+
+.reviewCard {
+  padding: 18px;
+  border: 1px solid #edf0f4;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.reviewTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.reviewTop h3 {
+  margin-bottom: 5px;
+  color: #071426;
+  font-size: 15px;
+}
+
+.reviewTop time,
+.productName {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.productName {
+  color: #0866e8;
+}
+
+.reviewRating {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.reviewRating > span:last-child {
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.reviewText {
+  color: #334155;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.state,
+.emptyState {
+  min-height: 180px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  border: 1px solid #edf0f4;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #64748b;
+  text-align: center;
+  font-size: 13px;
+}
+
+.emptyState svg {
+  color: #12b8f5;
+}
+
+.emptyState h3 {
+  color: #071426;
+  font-size: 16px;
+}
+
+.emptyState p {
+  max-width: 420px;
+  line-height: 1.5;
+}
+
+.state button,
+.pagination button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 13px;
+  border: 0;
+  border-radius: 7px;
+  background: #0866e8;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 20px;
+  color: #475569;
+  font-size: 12px;
+}
+
+.pagination button:disabled {
+  background: #94a3b8;
+  cursor: not-allowed;
+}
+
+@media (max-width: 760px) {
+  .header,
+  .sectionHeader {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .summaryGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .distributionCard {
+    grid-column: auto;
+  }
+
+  .filters {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 480px) {
+  .header h1 {
+    font-size: 23px;
+  }
+
+  .summaryCard,
+  .reviewsSection {
+    padding: 17px 13px;
+  }
+
+  .filters {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .filters label,
+  .filters select {
+    width: 100%;
+  }
+
+  .reviewCard {
+    padding: 14px 12px;
+  }
+
+  .reviewTop {
+    flex-direction: column;
+  }
+}

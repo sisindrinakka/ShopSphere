@@ -88,14 +88,44 @@ export const createUser = async (
   sellerStatus,
   phone = null
 ) => {
-  const [result] = await pool.execute(
-    `INSERT INTO users
-      (full_name, email, password_hash, role, seller_status, phone)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-    [fullName, email, passwordHash, role, sellerStatus, phone]
-  )
+  const connection = await pool.getConnection()
 
-  return result.insertId
+  try {
+    await connection.beginTransaction()
+    const [result] = await connection.execute(
+      `INSERT INTO users
+        (full_name, email, password_hash, role, seller_status, phone)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [fullName, email, passwordHash, role, sellerStatus, phone]
+    )
+
+    if (role === 'customer' || role === 'seller') {
+      const type = role === 'seller'
+        ? 'seller_registration'
+        : 'customer_registration'
+      const title = role === 'seller'
+        ? 'New Seller Registration'
+        : 'New Customer Registration'
+      const message = role === 'seller'
+        ? 'A new seller has registered and is awaiting review.'
+        : 'A new customer has registered on ShopSphere.'
+
+      await connection.execute(
+        `INSERT IGNORE INTO admin_notifications
+         (type, title, message, reference_type, reference_id)
+         VALUES (?, ?, ?, 'user', ?)`,
+        [type, title, message, result.insertId]
+      )
+    }
+
+    await connection.commit()
+    return result.insertId
+  } catch (error) {
+    await connection.rollback()
+    throw error
+  } finally {
+    connection.release()
+  }
 }
 
 export const createPasswordResetOtp = async (

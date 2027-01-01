@@ -76,6 +76,19 @@ export const adminProductValidation = [
 // Product ID validation
 export const adminProductIdValidation = validateId('productId')
 
+export const adminProductStatusValidation = [
+  ...validateId('productId').slice(0, 1),
+  body('is_active')
+    .custom(value =>
+      [0, 1, true, false, '0', '1'].includes(value)
+    )
+    .withMessage('is_active must be 0 or 1')
+    .customSanitizer(value =>
+      value === true || value === 1 || value === '1' ? 1 : 0
+    ),
+  handleValidationErrors
+]
+
 // Admin order status update
 export const adminOrderStatusValidation = [
   ...validateId('orderId').slice(0, 1),

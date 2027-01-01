@@ -67,12 +67,13 @@ export const createSellerNotification = async (
   title,
   message,
   referenceType = null,
-  referenceId = null
+  referenceId = null,
+  eventKey = ''
 ) => {
   await connection.execute(
     `INSERT IGNORE INTO seller_notifications
-     (seller_id, type, title, message, reference_type, reference_id)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-    [sellerId, type, title, message, referenceType, referenceId]
+     (seller_id, type, title, message, reference_type, reference_id, event_key)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    [sellerId, type, title, message, referenceType, referenceId, eventKey]
   )
 }

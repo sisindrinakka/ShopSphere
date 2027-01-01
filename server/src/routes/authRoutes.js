@@ -19,13 +19,18 @@ import {
   verifyOtpValidation,
   resetPasswordValidation
 } from '../validators/authValidator.js'
-import { authLimiter } from '../middleware/rateLimitMiddleware.js'
+import {
+  authLimiter,
+  loginLimiter,
+  registrationLimiter
+} from '../middleware/rateLimitMiddleware.js'
 
 const router = express.Router()
 
 // Register customer or seller
 router.post(
   '/register',
+  registrationLimiter,
   registerValidation,
   registerUser
 )
@@ -33,6 +38,7 @@ router.post(
 // Login customer, seller, or admin
 router.post(
   '/login',
+  loginLimiter,
   loginValidation,
   loginUser
 )

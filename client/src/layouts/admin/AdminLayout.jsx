@@ -1,11 +1,13 @@
 
 import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard,
   Users,
   Store,
   Package,
+  FolderKanban,
   ShoppingBag,
   ChartNoAxesCombined,
   Bell,
@@ -17,12 +19,14 @@ import {
   ShieldCheck,
 } from 'lucide-react'
 import styles from './AdminLayout.module.css'
+import { getUserProfile } from '../../services/authService'
 
 const navigation = [
   { label: 'Dashboard', path: '/admin', icon: LayoutDashboard, end: true },
   { label: 'Users', path: '/admin/users', icon: Users },
   { label: 'Sellers', path: '/admin/sellers', icon: Store },
   { label: 'Products', path: '/admin/products', icon: Package },
+  { label: 'Categories', path: '/admin/categories', icon: FolderKanban },
   { label: 'Orders', path: '/admin/orders', icon: ShoppingBag },
   { label: 'Sales & Reports', path: '/admin/reports', icon: ChartNoAxesCombined },
   { label: 'Notifications', path: '/admin/notifications', icon: Bell },
@@ -36,6 +40,11 @@ const accountNavigation = [
 function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const navigate = useNavigate()
+  const { data: profileData } = useQuery({
+    queryKey: ['profile'],
+    queryFn: getUserProfile,
+  })
+  const adminName = profileData?.user?.fullName || 'Admin'
 
   const closeSidebar = () => setSidebarOpen(false)
 
@@ -84,7 +93,7 @@ function AdminLayout() {
           </div>
 
           <div>
-            <strong>ShopSphere Admin</strong>
+            <strong>{adminName}</strong>
             <span>Administrator</span>
           </div>
         </div>
@@ -188,7 +197,7 @@ function AdminLayout() {
               </div>
 
               <div>
-                <strong>Admin</strong>
+                <strong>{adminName}</strong>
                 <span>Administrator</span>
               </div>
             </div>

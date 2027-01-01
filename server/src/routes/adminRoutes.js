@@ -9,6 +9,7 @@ import {
   deactivateAdminProduct,
   getAdminProducts,
   editAnyProduct,
+  changeAdminProductStatus,
   getAdminOrders,
   getAdminOrder,
   changeAdminOrderStatus,
@@ -21,12 +22,16 @@ import {
   getMonthlyRevenueReport,
   getTopProductsReport,
   getOrderStatisticsReport,
+  getAdminNotifications,
+  markAdminNotificationRead,
+  markAllAdminNotificationsRead,
 
 } from '../controllers/adminController.js'
 import {
   sellerStatusValidation,
   adminProductValidation,
   adminProductIdValidation,
+  adminProductStatusValidation,
   adminOrderStatusValidation,
   userStatusValidation,
   categoryCreateValidation,
@@ -35,6 +40,27 @@ import {
 } from '../validators/adminValidator.js'
 
 const router = express.Router()
+
+router.get(
+  '/notifications',
+  protect,
+  authorizeRoles('admin'),
+  getAdminNotifications
+)
+
+router.patch(
+  '/notifications/:notificationId/read',
+  protect,
+  authorizeRoles('admin'),
+  markAdminNotificationRead
+)
+
+router.patch(
+  '/notifications/read-all',
+  protect,
+  authorizeRoles('admin'),
+  markAllAdminNotificationsRead
+)
 
 // Admin Dashboard
 router.get(
@@ -83,6 +109,14 @@ router.put(
   authorizeRoles('admin'),
   adminProductValidation,
   editAnyProduct
+)
+
+router.patch(
+  '/products/:productId/status',
+  protect,
+  authorizeRoles('admin'),
+  adminProductStatusValidation,
+  changeAdminProductStatus
 )
 
 router.delete(

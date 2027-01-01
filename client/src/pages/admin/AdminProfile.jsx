@@ -1,35 +1,33 @@
-
-import { useState } from 'react'
-import { UserRound, Mail, Phone, ShieldCheck, Edit3, Save, X } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import { Mail, Phone, ShieldCheck, UserRound } from 'lucide-react'
+import { getUserProfile } from '../../services/authService'
 import styles from './AdminProfile.module.css'
 
+const getApiErrorMessage = (error) =>
+  error?.response?.data?.message || 'Unable to load administrator profile.'
+
 function AdminProfile() {
-  const [profile, setProfile] = useState({
-    fullName: 'ShopSphere Admin',
-    email: 'admin@shopsphere.com',
-    phone: '9876543210',
+  const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
+    queryKey: ['profile'],
+    queryFn: getUserProfile,
   })
+  const profile = data?.user
 
-  const [formData, setFormData] = useState(profile)
-  const [isEditing, setIsEditing] = useState(false)
-  const [message, setMessage] = useState('')
-
-  const handleChange = (event) => {
-    const { name, value } = event.target
-    setFormData((previous) => ({ ...previous, [name]: value }))
+  if (isLoading) {
+    return <div className={styles.profileState} role="status">Loading administrator profile...</div>
   }
 
-  const handleSave = (event) => {
-    event.preventDefault()
-    setProfile(formData)
-    setIsEditing(false)
-    setMessage('Profile updated successfully.')
-  }
-
-  const handleCancel = () => {
-    setFormData(profile)
-    setIsEditing(false)
-    setMessage('')
+  if (isError || !profile) {
+    return (
+      <div className={styles.profileState} role={isError ? 'alert' : 'status'}>
+        <p>{isError ? getApiErrorMessage(error) : 'Profile information is unavailable.'}</p>
+        {isError && (
+          <button type="button" onClick={() => refetch()} disabled={isFetching}>
+            {isFetching ? 'Retrying...' : 'Try again'}
+          </button>
+        )}
+      </div>
+    )
   }
 
   return (
@@ -37,133 +35,47 @@ function AdminProfile() {
       <div className={styles.pageHeader}>
         <div>
           <h1>Admin Profile</h1>
-          <p>View and manage your administrator account details.</p>
+          <p>View your administrator account information.</p>
         </div>
-
-        {!isEditing && (
-          <button
-            className={styles.editButton}
-            onClick={() => {
-              setFormData(profile)
-              setIsEditing(true)
-              setMessage('')
-            }}
-          >
-            <Edit3 size={17} />
-            Edit Profile
-          </button>
-        )}
       </div>
-
-      {message && <div className={styles.successMessage}>{message}</div>}
 
       <div className={styles.profileCard}>
         <div className={styles.profileBanner}>
-          <div className={styles.avatar}>
-            <UserRound size={48} />
-          </div>
-
+          <div className={styles.avatar}><UserRound size={48} /></div>
           <div className={styles.profileHeading}>
-            <h2>{profile.fullName}</h2>
-            <span>
-              <ShieldCheck size={15} />
-              Administrator
-            </span>
+            <h2>{profile.fullName || 'Name unavailable'}</h2>
+            <span><ShieldCheck size={15} />Administrator</span>
           </div>
         </div>
 
-        <form onSubmit={handleSave} className={styles.profileForm}>
+        <div className={styles.profileForm}>
           <div className={styles.sectionHeading}>
             <h3>Personal Information</h3>
-            <p>Your account information and contact details.</p>
+            <p>Account details returned by the authenticated profile API.</p>
           </div>
-
           <div className={styles.formGrid}>
             <div className={styles.formGroup}>
-              <label htmlFor="fullName">Full Name</label>
-              <div className={styles.inputWrapper}>
-                <UserRound size={18} />
-                <input
-                  id="fullName"
-                  name="fullName"
-                  value={formData.fullName}
-                  onChange={handleChange}
-                  disabled={!isEditing}
-                  required
-                />
-              </div>
+              <label htmlFor="adminFullName">Full Name</label>
+              <div className={styles.inputWrapper}><UserRound size={18} /><input id="adminFullName" value={profile.fullName || ''} disabled readOnly /></div>
             </div>
-
             <div className={styles.formGroup}>
-              <label htmlFor="email">Email Address</label>
-              <div className={styles.inputWrapper}>
-                <Mail size={18} />
-                <input
-                  id="email"
-                  name="email"
-                  type="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  disabled={!isEditing}
-                  required
-                />
-              </div>
+              <label htmlFor="adminEmail">Email Address</label>
+              <div className={styles.inputWrapper}><Mail size={18} /><input id="adminEmail" type="email" value={profile.email || ''} disabled readOnly /></div>
             </div>
-
             <div className={styles.formGroup}>
-              <label htmlFor="phone">Phone Number</label>
-              <div className={styles.inputWrapper}>
-                <Phone size={18} />
-                <input
-                  id="phone"
-                  name="phone"
-                  type="tel"
-                  value={formData.phone}
-                  onChange={handleChange}
-                  disabled={!isEditing}
-                  required
-                />
-              </div>
+              <label htmlFor="adminPhone">Phone Number</label>
+              <div className={styles.inputWrapper}><Phone size={18} /><input id="adminPhone" type="tel" value={profile.phone || ''} disabled readOnly /></div>
             </div>
-
             <div className={styles.formGroup}>
-              <label>Account Role</label>
-              <div className={styles.inputWrapper}>
-                <ShieldCheck size={18} />
-                <input value="Administrator" disabled />
-              </div>
+              <label htmlFor="adminRole">Account Role</label>
+              <div className={styles.inputWrapper}><ShieldCheck size={18} /><input id="adminRole" value={profile.role || 'admin'} disabled readOnly /></div>
             </div>
           </div>
-
           <div className={styles.accountInfo}>
-            <div>
-              <span>Account Status</span>
-              <strong className={styles.activeStatus}>Active</strong>
-            </div>
-            <div>
-              <span>Account Type</span>
-              <strong>Admin Account</strong>
-            </div>
+            <div><span>Account Status</span><strong className={profile.isActive ? styles.activeStatus : styles.inactiveStatus}>{profile.isActive ? 'Active' : 'Inactive'}</strong></div>
+            <div><span>Account Type</span><strong>Administrator Account</strong></div>
           </div>
-
-          {isEditing && (
-            <div className={styles.formActions}>
-              <button
-                type="button"
-                className={styles.cancelButton}
-                onClick={handleCancel}
-              >
-                <X size={17} />
-                Cancel
-              </button>
-
-              <button type="submit" className={styles.saveButton}>
-                <Save size={17} />
-                Save Changes
-              </button>
-            </div>
-          )}
-        </form>
+        </div>
       </div>
     </div>
   )

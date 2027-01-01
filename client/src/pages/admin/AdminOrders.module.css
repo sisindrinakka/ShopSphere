@@ -300,6 +300,67 @@
   outline: none;
 }
 
+.orderItems {
+  margin-top: 19px;
+  text-align: left;
+}
+
+.orderItems h3 {
+  margin-bottom: 8px;
+  color: #071426;
+  font-size: 14px;
+}
+
+.orderItem {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid #e8edf3;
+  color: #475569;
+  font-size: 12px;
+}
+
+.orderItem strong {
+  color: #071426;
+  white-space: nowrap;
+}
+
+.errorMessage,
+.errorState {
+  padding: 12px 15px;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 13px;
+}
+
+.errorMessage {
+  margin-bottom: 14px;
+}
+
+.errorState,
+.modalState {
+  text-align: center;
+}
+
+.errorState button,
+.modalState button {
+  margin-top: 10px;
+  padding: 8px 13px;
+  border: 0;
+  border-radius: 7px;
+  background: #0866e8;
+  color: white;
+  cursor: pointer;
+}
+
+.modalState {
+  padding: 32px 10px;
+  color: #64748b;
+}
+
 @media (max-width: 900px) {
   .summaryGrid {
     grid-template-columns: repeat(2, 1fr);

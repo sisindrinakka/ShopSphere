@@ -170,6 +170,42 @@
 .pending { background: #fef3c7; color: #b45309; }
 .shipped { background: #ede9fe; color: #6d28d9; }
 
+.empty,
+.listEmpty {
+  padding: 22px !important;
+  color: #64748b !important;
+  text-align: center;
+}
+
+.dashboardState {
+  padding: 36px 20px;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #64748b;
+  text-align: center;
+  box-shadow: 0 3px 14px rgba(7, 20, 38, 0.05);
+}
+
+.dashboardState h2 {
+  color: #071426;
+  margin-bottom: 8px;
+}
+
+.dashboardState button {
+  margin-top: 14px;
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 7px;
+  background: #0866e8;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.dashboardState button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
 .sellerList {
   display: flex;
   flex-direction: column;

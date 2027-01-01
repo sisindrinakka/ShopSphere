@@ -17,6 +17,7 @@ import {
   CheckCircle,
   ChevronRight,
   Package,
+  Star,
 } from 'lucide-react'
 
 import styles from './CustomerProductDetails.module.css'
@@ -28,12 +29,60 @@ import {
   removeWishlistItem,
 } from '../../services/wishlistService'
 import { addCartItem } from '../../services/cartService'
+import {
+  createProductReview,
+  getProductReviews,
+} from '../../services/reviewService'
 
-function CustomerProductDetails() {
-  const { productId } = useParams()
+const REVIEW_PAGE_SIZE = 10
+
+const getApiErrorMessage = (requestError, fallback) =>
+  requestError?.response?.data?.message || fallback
+
+const formatReviewDate = (value) => {
+  if (!value) return 'Date unavailable'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return 'Date unavailable'
+  return date.toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  })
+}
+
+function RatingStars({ rating }) {
+  const roundedRating = Math.round(Number(rating) || 0)
+
+  return (
+    <span
+      className={styles.reviewStars}
+      aria-label={`${Number(rating).toFixed(1)} out of 5 stars`}
+    >
+      {Array.from({ length: 5 }, (_, index) => (
+        <Star
+          key={index}
+          size={17}
+          className={
+            index < roundedRating
+              ? styles.filledReviewStar
+              : styles.emptyReviewStar
+          }
+          aria-hidden="true"
+        />
+      ))}
+    </span>
+  )
+}
+
+function CustomerProductDetailsContent({ productId }) {
   const queryClient = useQueryClient()
 
   const [quantity, setQuantity] = useState(1)
+  const [reviewPage, setReviewPage] = useState(1)
+  const [reviewRating, setReviewRating] = useState(0)
+  const [reviewComment, setReviewComment] = useState('')
+  const [reviewSuccess, setReviewSuccess] = useState('')
+  const [reviewError, setReviewError] = useState('')
 
   const {
     data,
@@ -47,6 +96,71 @@ function CustomerProductDetails() {
   })
 
   const product = data?.product
+  const reviewsQuery = useQuery({
+    queryKey: ['product-reviews', productId, reviewPage],
+    queryFn: () =>
+      getProductReviews(productId, {
+        page: reviewPage,
+        limit: REVIEW_PAGE_SIZE,
+      }),
+    enabled: Boolean(product),
+  })
+
+  const reviewResult = reviewsQuery.data?.data
+  const productReviews = reviewResult?.reviews || []
+  const reviewSummary = reviewResult?.summary
+  const reviewPagination = reviewResult?.pagination
+  const totalReviewPages = reviewPagination?.totalPages || 0
+
+  const reviewMutation = useMutation({
+    mutationFn: (reviewData) => createProductReview(productId, reviewData),
+    onSuccess: async () => {
+      setReviewPage(1)
+      setReviewRating(0)
+      setReviewComment('')
+      setReviewError('')
+      setReviewSuccess('Your review was submitted successfully.')
+      await queryClient.invalidateQueries({
+        queryKey: ['product-reviews', productId],
+      })
+    },
+    onError: (mutationError) => {
+      setReviewSuccess('')
+      setReviewError(
+        getApiErrorMessage(
+          mutationError,
+          'Unable to submit your review. Please try again.',
+        ),
+      )
+    },
+  })
+
+  const handleReviewSubmit = (event) => {
+    event.preventDefault()
+    setReviewSuccess('')
+    setReviewError('')
+
+    if (
+      !Number.isInteger(reviewRating) ||
+      reviewRating < 1 ||
+      reviewRating > 5
+    ) {
+      setReviewError('Choose a rating from 1 to 5 stars.')
+      return
+    }
+
+    const comment = reviewComment.trim()
+    if (comment.length > 2000) {
+      setReviewError('Review comment must be 2000 characters or fewer.')
+      return
+    }
+
+    reviewMutation.mutate({
+      rating: reviewRating,
+      comment,
+    })
+  }
+
   const { data: categoryData } = useQuery({
     queryKey: ['categories'],
     queryFn: getCategories,
@@ -316,6 +430,178 @@ function CustomerProductDetails() {
         </p>
       </section>
 
+      <section
+        className={styles.reviewsSection}
+        aria-labelledby="productReviewsTitle"
+      >
+        <div className={styles.reviewsHeader}>
+          <div>
+            <h2 id="productReviewsTitle">Customer Reviews</h2>
+            <p>
+              {Number(reviewSummary?.totalReviews || 0)} customer reviews
+            </p>
+          </div>
+
+          <div className={styles.reviewAverage}>
+            <strong>
+              {reviewsQuery.isLoading
+                ? '—'
+                : Number(reviewSummary?.totalReviews || 0) > 0
+                  ? Number(reviewSummary.averageRating).toFixed(1)
+                  : '—'}
+            </strong>
+            {reviewSummary?.totalReviews > 0 && (
+              <RatingStars rating={reviewSummary.averageRating} />
+            )}
+          </div>
+        </div>
+
+        {reviewsQuery.isLoading ? (
+          <div className={styles.reviewState} role="status">
+            Loading customer reviews...
+          </div>
+        ) : reviewsQuery.isError ? (
+          <div className={styles.reviewState} role="alert">
+            <p>
+              {getApiErrorMessage(
+                reviewsQuery.error,
+                'Unable to load customer reviews.',
+              )}
+            </p>
+            <button
+              type="button"
+              className={styles.reviewRetryButton}
+              onClick={() => reviewsQuery.refetch()}
+            >
+              Try Again
+            </button>
+          </div>
+        ) : productReviews.length === 0 ? (
+          <div className={styles.reviewState}>
+            No reviews yet. Be the first to share your experience after delivery.
+          </div>
+        ) : (
+          <div className={styles.reviewList}>
+            {productReviews.map((review) => (
+              <article className={styles.reviewCard} key={review.reviewId}>
+                <div className={styles.reviewCardHeader}>
+                  <div>
+                    <h3>{review.customerName || 'Customer'}</h3>
+                    <RatingStars rating={review.rating} />
+                  </div>
+                  <time dateTime={review.reviewDate}>
+                    {formatReviewDate(review.reviewDate)}
+                  </time>
+                </div>
+                <p>{review.comment || 'No written comment provided.'}</p>
+              </article>
+            ))}
+          </div>
+        )}
+
+        {reviewsQuery.isSuccess && totalReviewPages > 1 && (
+          <div className={styles.reviewPagination}>
+            <button
+              type="button"
+              onClick={() => setReviewPage((page) => page - 1)}
+              disabled={reviewPage <= 1}
+            >
+              Previous
+            </button>
+            <span>
+              Page {reviewPage} of {totalReviewPages}
+            </span>
+            <button
+              type="button"
+              onClick={() => setReviewPage((page) => page + 1)}
+              disabled={reviewPage >= totalReviewPages}
+            >
+              Next
+            </button>
+          </div>
+        )}
+
+        {reviewSuccess && (
+          <p className={styles.reviewSuccess} role="status">
+            {reviewSuccess}
+          </p>
+        )}
+        {reviewError && (
+          <p className={styles.reviewError} role="alert">
+            {reviewError}
+          </p>
+        )}
+
+        {reviewsQuery.isSuccess && reviewResult?.hasReviewed ? (
+          <div className={styles.reviewEligibility} role="status">
+            You have already reviewed this product.
+          </div>
+        ) : reviewsQuery.isSuccess && reviewResult?.canReview ? (
+          <form
+            className={styles.reviewForm}
+            onSubmit={handleReviewSubmit}
+          >
+            <h3>Write a review</h3>
+            <fieldset className={styles.ratingFieldset}>
+              <legend>Your rating</legend>
+              <div className={styles.ratingPicker}>
+                {[1, 2, 3, 4, 5].map((rating) => (
+                  <button
+                    key={rating}
+                    type="button"
+                    className={styles.ratingButton}
+                    aria-label={`${rating} star${rating === 1 ? '' : 's'}`}
+                    aria-pressed={reviewRating === rating}
+                    disabled={reviewMutation.isPending}
+                    onClick={() => {
+                      setReviewRating(rating)
+                      setReviewError('')
+                    }}
+                  >
+                    <Star
+                      size={24}
+                      fill={
+                        rating <= reviewRating ? 'currentColor' : 'none'
+                      }
+                    />
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+
+            <label htmlFor="productReviewComment">Comment (optional)</label>
+            <textarea
+              id="productReviewComment"
+              value={reviewComment}
+              onChange={(event) => {
+                setReviewComment(event.target.value)
+                setReviewError('')
+              }}
+              disabled={reviewMutation.isPending}
+              maxLength={2000}
+              rows={4}
+              placeholder="Share your experience with this product"
+            />
+            <span className={styles.reviewCharacterCount}>
+              {reviewComment.length}/2000
+            </span>
+
+            <button
+              type="submit"
+              className={styles.submitReviewButton}
+              disabled={reviewMutation.isPending}
+            >
+              {reviewMutation.isPending ? 'Submitting...' : 'Submit Review'}
+            </button>
+          </form>
+        ) : reviewsQuery.isSuccess ? (
+          <div className={styles.reviewEligibility}>
+            You can review this product after an order containing it has been
+            delivered.
+          </div>
+        ) : null}
+      </section>
+
       <section className={styles.sellerSection}>
         <div className={styles.sellerIcon}>
           <Package size={25} />
@@ -340,6 +626,17 @@ function CustomerProductDetails() {
         </Link>
       </section>
     </div>
+  )
+}
+
+function CustomerProductDetails() {
+  const { productId } = useParams()
+
+  return (
+    <CustomerProductDetailsContent
+      key={productId}
+      productId={productId}
+    />
   )
 }
 
