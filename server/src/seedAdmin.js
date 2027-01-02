@@ -8,8 +8,14 @@ dotenv.config()
 const createAdmin = async () => {
   try {
     const fullName = 'ShopSphere Admin'
-    const email = 'admin@shopsphere.com'
-    const password = 'Admin@12345'
+    const email = process.env.ADMIN_EMAIL?.trim().toLowerCase()
+    const password = process.env.ADMIN_PASSWORD
+
+    if (!email || !password) {
+      throw new Error(
+        'ADMIN_EMAIL and ADMIN_PASSWORD must be set before creating an admin account'
+      )
+    }
 
     const [existingUsers] = await pool.execute(
       'SELECT user_id FROM users WHERE email = ?',
@@ -33,6 +39,7 @@ const createAdmin = async () => {
     console.log('Admin account created successfully!')
   } catch (error) {
     console.error('Admin creation failed:', error.message)
+    process.exitCode = 1
   } finally {
     await pool.end()
   }

@@ -296,13 +296,6 @@ export const forgotPassword = async (req, res) => {
         // Keep the response generic even if email delivery fails.
       }
 
-      if (process.env.NODE_ENV !== 'production') {
-        return res.status(200).json({
-          success: true,
-          message: genericMessage,
-          developmentOtp: otp
-        })
-      }
     }
 
     return res.status(200).json({

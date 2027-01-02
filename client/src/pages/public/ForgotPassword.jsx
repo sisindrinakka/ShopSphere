@@ -47,11 +47,6 @@ function ForgotPassword() {
       setAttemptsRemaining(null)
       setOtp('')
       setMessage(response.message)
-      if (response.developmentOtp) {
-        setMessage(
-          `Development OTP testing enabled. OTP: ${response.developmentOtp}`,
-        )
-      }
     } catch (requestError) {
       const retryAfter = requestError?.response?.data?.retryAfterSeconds
       if (retryAfter) setCountdown(retryAfter)

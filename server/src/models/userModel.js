@@ -21,6 +21,17 @@ export const findUserByEmail = async (email) => {
   return rows[0]
 }
 
+export const getUserAuthStatusById = async (userId) => {
+  const [rows] = await pool.execute(
+    `SELECT role, is_active
+     FROM users
+     WHERE user_id = ?`,
+    [userId]
+  )
+
+  return rows[0]
+}
+
 export const getUserProfileById = async (userId) => {
   const [rows] = await pool.execute(
     `SELECT
