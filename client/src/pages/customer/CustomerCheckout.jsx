@@ -160,7 +160,8 @@ function CustomerCheckout() {
     createAddressMutation.isPending || updateAddressMutation.isPending
 
   const placeOrderMutation = useMutation({
-    mutationFn: ({ addressId }) => placeOrder(addressId),
+    mutationFn: ({ addressId, paymentMethod }) =>
+      placeOrder(addressId, paymentMethod),
     onSuccess: async (orderResponse, orderDetails) => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: CART_QUERY_KEY }),

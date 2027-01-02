@@ -188,8 +188,9 @@ For an existing database created from an older version of the project, inspect i
 2. `database/migrations_create_admin_notifications.sql`
 3. `database/migrations_replace_password_reset_token_with_otp.sql`
 4. `database/migrations_allow_repeated_restock_notifications.sql`
+5. `database/migrations_add_simulated_payment_method.sql`
 
-The repeated-restock migration depends on the seller notifications table. The password-reset migration is an upgrade from the earlier reset-token structure. Apply each migration only once and only when its changes are not already present.
+The repeated-restock migration depends on the seller notifications table. The simulated-payment migration requires the `payments` table from the base schema. The password-reset migration is an upgrade from the earlier reset-token structure. Apply each migration only once and only when its changes are not already present.
 
 ### Start the backend
 

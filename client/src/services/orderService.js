@@ -1,8 +1,9 @@
 import api from './api'
 
-export const placeOrder = async (addressId) => {
+export const placeOrder = async (addressId, paymentMethod) => {
   const response = await api.post('/orders/checkout', {
     addressId,
+    paymentMethod,
   })
 
   return response.data

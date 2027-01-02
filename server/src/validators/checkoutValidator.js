@@ -9,6 +9,13 @@ export const checkoutValidation = [
     .withMessage('Address ID must be a valid positive integer')
     .toInt(),
 
+  body('paymentMethod')
+    .isString()
+    .withMessage('Payment method is required')
+    .bail()
+    .isIn(['cod', 'online'])
+    .withMessage('Payment method must be cod or online'),
+
   (req, res, next) => {
     const errors = validationResult(req)
 

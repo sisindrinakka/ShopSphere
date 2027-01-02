@@ -15,7 +15,7 @@ export const placeOrder = async (req, res) => {
     const userId = req.user.userId
 
     // Get selected shipping address
-    const { addressId } = req.body
+    const { addressId, paymentMethod } = req.body
 
     // Validate addressId
     if (
@@ -32,7 +32,8 @@ export const placeOrder = async (req, res) => {
     // Create order
     const order = await createOrder(
       userId,
-      Number(addressId)
+      Number(addressId),
+      paymentMethod
     )
 
     return res.status(201).json({

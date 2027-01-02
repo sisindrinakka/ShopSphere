@@ -219,7 +219,8 @@ CREATE TABLE payments (
     payment_method ENUM(
         'razorpay',
         'stripe',
-        'cod'
+        'cod',
+        'simulated'
     ) NOT NULL,
     transaction_id VARCHAR(255) UNIQUE,
     amount DECIMAL(12,2) NOT NULL,

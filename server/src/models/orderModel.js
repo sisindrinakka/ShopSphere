@@ -4,7 +4,7 @@ import pool from '../config/db.js'
 import { createSellerNotification } from './notificationModel.js'
 
 // Create customer order using a MySQL transaction
-export const createOrder = async (userId, addressId) => {
+export const createOrder = async (userId, addressId, paymentMethod) => {
   const connection = await pool.getConnection()
 
   try {
@@ -98,6 +98,15 @@ export const createOrder = async (userId, addressId) => {
     )
 
     const orderId = orderResult.insertId
+    const storedPaymentMethod =
+      paymentMethod === 'online' ? 'simulated' : paymentMethod
+
+    await connection.execute(
+      `INSERT INTO payments
+       (order_id, payment_method, amount, payment_status)
+       VALUES (?, ?, ?, 'pending')`,
+      [orderId, storedPaymentMethod, totalAmount]
+    )
 
     await connection.execute(
       `INSERT IGNORE INTO admin_notifications
