@@ -279,15 +279,23 @@ The database contains payment records and payment-method values for the applicat
 
 ## Screenshots
 
-Screenshots are not included in this repository yet.
+### Customer Homepage
 
-Recommended screenshots for a portfolio presentation:
+![ShopSphere customer homepage](screenshots/customer-homepage.png)
 
-- Customer product catalogue and product details
-- Customer checkout and order tracking
-- Seller dashboard and product management
-- Seller reports, reviews and notifications
-- Admin dashboard and reports
+Customer product discovery and shopping experience.
+
+### Seller Dashboard
+
+![ShopSphere seller dashboard](screenshots/seller-dashboard.png)
+
+Seller overview with product, order and performance information.
+
+### Admin Dashboard
+
+![ShopSphere admin dashboard](screenshots/admin-dashboard.png)
+
+Administrative overview for platform management and reporting.
 
 ## Security
 
