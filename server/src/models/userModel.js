@@ -12,7 +12,8 @@ export const findUserByEmail = async (email) => {
       password_hash,
       role,
       seller_status,
-      is_active
+      is_active,
+      token_version
      FROM users
      WHERE email = ?`,
     [email]
@@ -23,7 +24,7 @@ export const findUserByEmail = async (email) => {
 
 export const getUserAuthStatusById = async (userId) => {
   const [rows] = await pool.execute(
-    `SELECT role, is_active
+    `SELECT role, is_active, token_version
      FROM users
      WHERE user_id = ?`,
     [userId]
@@ -63,14 +64,39 @@ export const getUserPasswordHashById = async (userId) => {
 }
 
 export const updateUserPasswordHashById = async (userId, passwordHash) => {
-  const [result] = await pool.execute(
-    `UPDATE users
-     SET password_hash = ?
-     WHERE user_id = ?`,
-    [passwordHash, userId]
-  )
+  const connection = await pool.getConnection()
 
-  return result.affectedRows
+  try {
+    await connection.beginTransaction()
+
+    const [result] = await connection.execute(
+      `UPDATE users
+       SET password_hash = ?,
+           token_version = token_version + 1
+       WHERE user_id = ?`,
+      [passwordHash, userId]
+    )
+
+    if (result.affectedRows !== 1) {
+      await connection.rollback()
+      return null
+    }
+
+    const [users] = await connection.execute(
+      `SELECT token_version
+       FROM users
+       WHERE user_id = ?`,
+      [userId]
+    )
+
+    await connection.commit()
+    return Number(users[0].token_version)
+  } catch (error) {
+    await connection.rollback()
+    throw error
+  } finally {
+    connection.release()
+  }
 }
 
 export const updateUserProfileById = async (
@@ -285,7 +311,8 @@ export const resetPasswordWithVerificationToken = async (
     const { reset_token_id: resetTokenId, user_id: userId } = tokens[0]
     const [result] = await connection.execute(
       `UPDATE users
-       SET password_hash = ?
+       SET password_hash = ?,
+           token_version = token_version + 1
        WHERE user_id = ?`,
       [passwordHash, userId]
     )

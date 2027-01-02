@@ -1,8 +1,8 @@
-# ShopSphere - MERN E-Commerce Platform
+# ShopSphere - React, Node.js, Express.js & MySQL E-Commerce Platform
 
 ## Project Overview
 
-ShopSphere is a role-based e-commerce platform built with a React frontend, an Express/Node.js backend, and a MySQL database.
+ShopSphere is a role-based e-commerce platform built with React, Node.js, Express.js and MySQL.
 
 The application supports three workflows:
 
@@ -43,7 +43,7 @@ The application supports three workflows:
 - Order management
 - Sales, revenue, product and order reports
 - Persisted admin notifications
-- Admin profile and password management
+- Admin profile viewing and password management
 
 ## Technology Stack
 
@@ -72,7 +72,6 @@ The application supports three workflows:
 - `express-rate-limit`
 - Helmet and CORS
 - Nodemailer for password-reset email delivery
-- Multer and Cloudinary integration for product images
 - Swagger UI and Swagger JSDoc
 
 ### Database
@@ -112,7 +111,9 @@ ShopSphere/
 │   ├── migrations_create_seller_notifications.sql
 │   ├── migrations_create_admin_notifications.sql
 │   ├── migrations_replace_password_reset_token_with_otp.sql
-│   └── migrations_allow_repeated_restock_notifications.sql
+│   ├── migrations_allow_repeated_restock_notifications.sql
+│   ├── migrations_add_simulated_payment_method.sql
+│   └── migrations_add_user_token_version.sql
 ├── server/
 │   ├── src/
 │   │   ├── config/
@@ -138,7 +139,6 @@ ShopSphere/
 - MySQL Server
 - Git
 - SMTP credentials if password-reset email delivery is required
-- Cloudinary credentials if image uploads are required
 
 ### Clone the repository
 
@@ -189,8 +189,10 @@ For an existing database created from an older version of the project, inspect i
 3. `database/migrations_replace_password_reset_token_with_otp.sql`
 4. `database/migrations_allow_repeated_restock_notifications.sql`
 5. `database/migrations_add_simulated_payment_method.sql`
+6. `database/migrations_add_user_token_version.sql`
 
 The repeated-restock migration depends on the seller notifications table. The simulated-payment migration requires the `payments` table from the base schema. The password-reset migration is an upgrade from the earlier reset-token structure. Apply each migration only once and only when its changes are not already present.
+The token-version migration adds the column used to invalidate existing JWTs after a password change or reset.
 
 ### Start the backend
 
@@ -305,9 +307,10 @@ Administrative overview for platform management and reporting.
 - Approved-seller checks protect seller management workflows.
 - Seller data access is derived from the authenticated user and scoped to owned products and orders.
 - Passwords are hashed with `bcryptjs`.
-- Password-reset OTPs are hashed before storage and expire.
+- Password-reset OTPs are HMAC-hashed before storage and expire.
+- Password changes and resets invalidate previously issued JWTs.
 - Login, registration and password-reset endpoints use rate limiting.
-- Express Helmet and CORS are configured by the backend.
+- Express Helmet is enabled, and CORS uses the configured client origin.
 - SQL access uses parameterized MySQL queries in the application models.
 - Bootstrap credentials and other secrets must remain in local environment files and must never be committed.
 
@@ -336,7 +339,7 @@ These are reasonable next steps that are not currently implemented as complete p
 - Integrate and verify a real payment provider with secure webhook handling.
 - Add automated backend and frontend test suites to the existing lint and build checks.
 - Add deployment configuration and environment-specific operational documentation.
-- Add image-upload configuration documentation and validation for the Cloudinary workflow.
+- Implement and validate a product image-upload workflow if image uploads are needed.
 - Add richer product and order search/filter controls where useful.
 - Add production observability, backups and operational monitoring before deployment.
 

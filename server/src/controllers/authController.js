@@ -16,6 +16,19 @@ import {
 } from '../models/userModel.js'
 import { sendPasswordResetEmail } from '../config/mail.js'
 
+const logAuthFailure = (operation, error) => {
+  console.error(`${operation} failed`, {
+    name: error instanceof Error ? error.name : 'UnknownError',
+    code: typeof error?.code === 'string' ? error.code : 'UNKNOWN'
+  })
+}
+
+const hashPasswordResetOtp = (otp) =>
+  crypto
+    .createHmac('sha256', process.env.JWT_SECRET)
+    .update(`shopsphere-password-reset:${otp}`)
+    .digest('hex')
+
 //registration controller for both customer and seller
 export const registerUser = async (req, res) => {
   try {
@@ -43,9 +56,9 @@ export const registerUser = async (req, res) => {
     const existingUser = await findUserByEmail(email)
 
     if (existingUser) {
-      return res.status(409).json({
-        success: false,
-        message: 'Email already registered'
+      return res.status(200).json({
+        success: true,
+        message: 'Registration request processed. Please try signing in.'
       })
     }
 
@@ -57,7 +70,7 @@ export const registerUser = async (req, res) => {
       userRole === 'seller' ? 'pending' : null
 
     // Create user
-    const userId = await createUser(
+    await createUser(
       fullName,
       email,
       passwordHash,
@@ -66,20 +79,20 @@ export const registerUser = async (req, res) => {
       phone?.trim() || null
     )
 
-    return res.status(201).json({
+    return res.status(200).json({
       success: true,
-      message: 'Registration successful',
-      user: {
-        userId,
-        fullName,
-        email,
-        role: userRole,
-        sellerStatus
-      }
+      message: 'Registration request processed. Please try signing in.'
     })
 
   } catch (error) {
-    console.error('Registration error:', error.message)
+    if (error?.code === 'ER_DUP_ENTRY') {
+      return res.status(200).json({
+        success: true,
+        message: 'Registration request processed. Please try signing in.'
+      })
+    }
+
+    logAuthFailure('Registration', error)
 
     return res.status(500).json({
       success: false,
@@ -109,19 +122,12 @@ export const loginUser = async (req, res) => {
       })
     }
 
-    if (!user.is_active) {
-      return res.status(403).json({
-        success: false,
-        message: 'Your account is inactive'
-      })
-    }
-
     const isPasswordValid = await bcrypt.compare(
       password,
       user.password_hash
     )
 
-    if (!isPasswordValid) {
+    if (!isPasswordValid || !user.is_active) {
       return res.status(401).json({
         success: false,
         message: 'Invalid email or password'
@@ -131,7 +137,8 @@ export const loginUser = async (req, res) => {
     const token = jwt.sign(
       {
         userId: user.user_id,
-        role: user.role
+        role: user.role,
+        tokenVersion: Number(user.token_version)
       },
       process.env.JWT_SECRET,
       { expiresIn: '1d' }
@@ -152,7 +159,7 @@ export const loginUser = async (req, res) => {
     })
 
   } catch (error) {
-    console.error('Login error:', error.message)
+    logAuthFailure('Login', error)
 
     return res.status(500).json({
       success: false,
@@ -188,7 +195,7 @@ export const getProfile = async (req, res) => {
       }
     })
   } catch (error) {
-    console.error('Get Profile Error:', error)
+    logAuthFailure('Get profile', error)
 
     return res.status(500).json({
       success: false,
@@ -222,24 +229,35 @@ export const changePassword = async (req, res) => {
     }
 
     const passwordHash = await bcrypt.hash(newPassword, 10)
-    const updatedRows = await updateUserPasswordHashById(
+    const tokenVersion = await updateUserPasswordHashById(
       req.user.userId,
       passwordHash
     )
 
-    if (updatedRows !== 1) {
+    if (tokenVersion === null) {
       return res.status(404).json({
         success: false,
         message: 'User account was not updated'
       })
     }
 
+    const token = jwt.sign(
+      {
+        userId: req.user.userId,
+        role: req.user.role,
+        tokenVersion
+      },
+      process.env.JWT_SECRET,
+      { expiresIn: '1d' }
+    )
+
     return res.status(200).json({
       success: true,
-      message: 'Password updated successfully'
+      message: 'Password updated successfully',
+      token
     })
   } catch (error) {
-    console.error('Change Password Error:', error.message)
+    logAuthFailure('Change password', error)
 
     return res.status(500).json({
       success: false,
@@ -262,24 +280,14 @@ export const forgotPassword = async (req, res) => {
         status?.resend_available_at &&
         new Date(status.resend_available_at).getTime() > Date.now()
       ) {
-        const seconds = Math.max(
-          1,
-          Math.ceil(
-            (new Date(status.resend_available_at).getTime() - Date.now()) / 1000
-          )
-        )
         return res.status(200).json({
           success: true,
-          message: 'If the email address is registered, a 6-digit OTP has been sent.',
-          retryAfterSeconds: seconds
+          message: genericMessage
         })
       }
 
       const otp = crypto.randomInt(100000, 1000000).toString()
-      const otpHash = crypto
-        .createHash('sha256')
-        .update(otp)
-        .digest('hex')
+      const otpHash = hashPasswordResetOtp(otp)
       const expiresAt = new Date(Date.now() + 5 * 60 * 1000)
       const resendAvailableAt = new Date(Date.now() + 60 * 1000)
 
@@ -292,8 +300,8 @@ export const forgotPassword = async (req, res) => {
 
       try {
         await sendPasswordResetEmail(email, otp)
-      } catch {
-        // Keep the response generic even if email delivery fails.
+      } catch (error) {
+        logAuthFailure('Password reset email delivery', error)
       }
 
     }
@@ -302,7 +310,8 @@ export const forgotPassword = async (req, res) => {
       success: true,
       message: genericMessage
     })
-  } catch {
+  } catch (error) {
+    logAuthFailure('Forgot password', error)
     return res.status(200).json({
       success: true,
       message: genericMessage
@@ -323,10 +332,7 @@ export const verifyPasswordResetOtp = async (req, res) => {
       })
     }
 
-    const otpHash = crypto
-      .createHash('sha256')
-      .update(otp)
-      .digest('hex')
+    const otpHash = hashPasswordResetOtp(otp)
     const verificationToken = crypto.randomBytes(32).toString('hex')
     const verificationTokenHash = crypto
       .createHash('sha256')
@@ -341,21 +347,6 @@ export const verifyPasswordResetOtp = async (req, res) => {
       verificationExpiresAt
     )
 
-    if (result.status === 'attempts_exceeded') {
-      return res.status(429).json({
-        success: false,
-        message: 'Maximum OTP attempts exceeded'
-      })
-    }
-
-    if (result.status === 'incorrect') {
-      return res.status(400).json({
-        success: false,
-        message: 'OTP is incorrect',
-        attemptsRemaining: result.attemptsRemaining
-      })
-    }
-
     if (result.status !== 'success') {
       return res.status(400).json({
         success: false,
@@ -368,7 +359,8 @@ export const verifyPasswordResetOtp = async (req, res) => {
       message: 'OTP verified successfully',
       verificationToken
     })
-  } catch {
+  } catch (error) {
+    logAuthFailure('Verify password reset OTP', error)
     return res.status(500).json({
       success: false,
       message: 'Unable to verify OTP'
@@ -398,7 +390,7 @@ export const updateSellerProfile = async (req, res) => {
       message: 'Profile updated successfully'
     })
   } catch (error) {
-    console.error('Update Seller Profile Error:', error.message)
+    logAuthFailure('Update seller profile', error)
 
     return res.status(500).json({
       success: false,
@@ -430,7 +422,8 @@ export const resetPassword = async (req, res) => {
       success: true,
       message: 'Password reset successfully'
     })
-  } catch {
+  } catch (error) {
+    logAuthFailure('Reset password', error)
     return res.status(500).json({
       success: false,
       message: 'Unable to reset password'

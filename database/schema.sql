@@ -12,6 +12,7 @@ CREATE TABLE users (
     seller_status ENUM('pending', 'approved', 'rejected')
         DEFAULT NULL,
     is_active BOOLEAN DEFAULT TRUE,
+    token_version INT UNSIGNED NOT NULL DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 

@@ -18,6 +18,9 @@ export const getUserProfile = async () => {
 
 export const changeUserPassword = async (passwordData) => {
   const response = await api.post('/auth/change-password', passwordData)
+  if (response.data.token) {
+    localStorage.setItem('token', response.data.token)
+  }
   return response.data
 }
 

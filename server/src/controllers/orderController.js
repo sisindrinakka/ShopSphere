@@ -9,6 +9,55 @@ import { createOrder,
 
  } from '../models/orderModel.js'
 
+const orderErrorResponses = {
+  INVALID_SHIPPING_ADDRESS: {
+    statusCode: 400,
+    message: 'Invalid shipping address'
+  },
+  EMPTY_CART: {
+    statusCode: 400,
+    message: 'Your cart is empty'
+  },
+  PRODUCT_UNAVAILABLE: {
+    statusCode: 409,
+    message: 'One or more products are unavailable'
+  },
+  INSUFFICIENT_STOCK: {
+    statusCode: 409,
+    message: 'Insufficient stock for this order'
+  },
+  STOCK_UPDATE_CONFLICT: {
+    statusCode: 409,
+    message: 'Stock changed during checkout. Please review your cart and retry.'
+  },
+  ORDER_NOT_FOUND: {
+    statusCode: 404,
+    message: 'Order not found'
+  },
+  ORDER_NOT_CANCELLABLE: {
+    statusCode: 409,
+    message: 'Only pending orders can be cancelled'
+  },
+  SELLER_ORDER_NOT_FOUND: {
+    statusCode: 404,
+    message: 'Seller order not found'
+  },
+  INVALID_STATUS_TRANSITION: {
+    statusCode: 409,
+    message: 'This seller order cannot be moved to the selected status'
+  }
+}
+
+const logUnexpectedOrderFailure = (operation, error) => {
+  console.error(`Unexpected ${operation} failure`, {
+    name: error instanceof Error ? error.name : 'UnknownError',
+    code:
+      error && typeof error === 'object' && typeof error.code === 'string'
+        ? error.code
+        : 'UNKNOWN'
+  })
+}
+
 export const placeOrder = async (req, res) => {
   try {
     // Get logged-in customer ID from JWT
@@ -46,11 +95,20 @@ export const placeOrder = async (req, res) => {
     })
 
   } catch (error) {
-    console.error('Place Order Error:', error)
+    const orderError = orderErrorResponses[error?.orderCode]
 
-    return res.status(400).json({
+    if (orderError) {
+      return res.status(orderError.statusCode).json({
+        success: false,
+        message: orderError.message
+      })
+    }
+
+    logUnexpectedOrderFailure('checkout', error)
+
+    return res.status(500).json({
       success: false,
-      message: error.message || 'Unable to place order'
+      message: 'Unable to place order. Please try again.'
     })
   }
 }
@@ -136,14 +194,18 @@ export const cancelMyOrder = async (req, res) => {
     })
 
   } catch (error) {
-    console.error('Cancel Order Error:', error)
+    const orderError = orderErrorResponses[error?.orderCode]
+    if (orderError) {
+      return res.status(orderError.statusCode).json({
+        success: false,
+        message: orderError.message
+      })
+    }
 
-    const statusCode =
-      error.message === 'Order not found' ? 404 : 400
-
-    return res.status(statusCode).json({
+    logUnexpectedOrderFailure('order cancellation', error)
+    return res.status(500).json({
       success: false,
-      message: error.message || 'Unable to cancel order'
+      message: 'Unable to cancel order. Please try again.'
     })
   }
 }
@@ -257,14 +319,18 @@ export const updateMySellerOrderStatus = async (req, res) => {
     })
 
   } catch (error) {
-    console.error('Update Seller Order Status Error:', error)
+    const orderError = orderErrorResponses[error?.orderCode]
+    if (orderError) {
+      return res.status(orderError.statusCode).json({
+        success: false,
+        message: orderError.message
+      })
+    }
 
-    const statusCode =
-      error.message === 'Seller order not found' ? 404 : 400
-
-    return res.status(statusCode).json({
+    logUnexpectedOrderFailure('seller order status update', error)
+    return res.status(500).json({
       success: false,
-      message: error.message || 'Unable to update order status'
+      message: 'Unable to update order status. Please try again.'
     })
   }
 }

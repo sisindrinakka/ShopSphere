@@ -227,7 +227,8 @@ export const updateProduct = async (
         'Out of Stock',
         `${existing[0].product_name} is now out of stock.`,
         'product_out_stock',
-        productId
+        productId,
+        randomUUID()
       )
     } else if (
       previousStock >= 5 &&
@@ -241,7 +242,8 @@ export const updateProduct = async (
         'Low Stock Alert',
         `${existing[0].product_name} has ${nextStock} unit${nextStock === 1 ? '' : 's'} remaining.`,
         'product_low_stock',
-        productId
+        productId,
+        randomUUID()
       )
     } else if (
       (previousStock === 0 || previousStock < 5) &&

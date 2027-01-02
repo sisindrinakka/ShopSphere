@@ -3,6 +3,12 @@ import { randomUUID } from 'node:crypto'
 import pool from '../config/db.js'
 import { createSellerNotification } from './notificationModel.js'
 
+const createOrderError = (code, message) => {
+  const error = new Error(message)
+  error.orderCode = code
+  return error
+}
+
 // Create customer order using a MySQL transaction
 export const createOrder = async (userId, addressId, paymentMethod) => {
   const connection = await pool.getConnection()
@@ -28,7 +34,10 @@ export const createOrder = async (userId, addressId, paymentMethod) => {
     )
 
     if (addresses.length === 0) {
-      throw new Error('Invalid shipping address')
+      throw createOrderError(
+        'INVALID_SHIPPING_ADDRESS',
+        'Invalid shipping address'
+      )
     }
 
     const address = addresses[0]
@@ -65,7 +74,7 @@ export const createOrder = async (userId, addressId, paymentMethod) => {
     )
 
     if (cartItems.length === 0) {
-      throw new Error('Your cart is empty')
+      throw createOrderError('EMPTY_CART', 'Your cart is empty')
     }
 
     // 3. Validate products and calculate total
@@ -73,13 +82,15 @@ export const createOrder = async (userId, addressId, paymentMethod) => {
 
     for (const item of cartItems) {
       if (!item.is_active) {
-        throw new Error(
+        throw createOrderError(
+          'PRODUCT_UNAVAILABLE',
           `Product ${item.product_name} is unavailable`
         )
       }
 
       if (item.stock_quantity < item.quantity) {
-        throw new Error(
+        throw createOrderError(
+          'INSUFFICIENT_STOCK',
           `Insufficient stock for ${item.product_name}`
         )
       }
@@ -206,7 +217,8 @@ export const createOrder = async (userId, addressId, paymentMethod) => {
         )
 
         if (stockResult.affectedRows !== 1) {
-          throw new Error(
+          throw createOrderError(
+            'STOCK_UPDATE_CONFLICT',
             `Unable to update stock for ${item.product_name}`
           )
         }
@@ -222,9 +234,14 @@ export const createOrder = async (userId, addressId, paymentMethod) => {
             'Out of Stock',
             `${item.product_name} is now out of stock.`,
             'product_out_stock',
-            item.product_id
+            item.product_id,
+            randomUUID()
           )
-        } else if (remainingStock > 0 && remainingStock < 5) {
+        } else if (
+          Number(item.stock_quantity) >= 5 &&
+          remainingStock > 0 &&
+          remainingStock < 5
+        ) {
           await createSellerNotification(
             connection,
             sellerId,
@@ -232,7 +249,8 @@ export const createOrder = async (userId, addressId, paymentMethod) => {
             'Low Stock Alert',
             `${item.product_name} has ${remainingStock} unit${remainingStock === 1 ? '' : 's'} remaining.`,
             'product_low_stock',
-            item.product_id
+            item.product_id,
+            randomUUID()
           )
         }
       }
@@ -346,12 +364,15 @@ export const cancelCustomerOrder = async (userId, orderId) => {
     )
 
     if (orders.length === 0) {
-      throw new Error('Order not found')
+      throw createOrderError('ORDER_NOT_FOUND', 'Order not found')
     }
 
     // 2. Allow cancellation only for pending orders
     if (orders[0].order_status !== 'pending') {
-      throw new Error('Only pending orders can be cancelled')
+      throw createOrderError(
+        'ORDER_NOT_CANCELLABLE',
+        'Only pending orders can be cancelled'
+      )
     }
 
     // 3. Get ordered products and quantities
@@ -534,7 +555,10 @@ export const updateSellerOrderStatus = async (
     )
 
     if (sellerOrders.length === 0) {
-      throw new Error('SELLER_ORDER_NOT_FOUND')
+      throw createOrderError(
+        'SELLER_ORDER_NOT_FOUND',
+        'Seller order not found'
+      )
     }
 
     const currentStatus = sellerOrders[0].seller_order_status
@@ -548,7 +572,10 @@ export const updateSellerOrderStatus = async (
     }
 
     if (allowedTransitions[currentStatus] !== newStatus) {
-      throw new Error('INVALID_STATUS_TRANSITION')
+      throw createOrderError(
+        'INVALID_STATUS_TRANSITION',
+        'Invalid order status transition'
+      )
     }
 
     // 3. Update seller order

@@ -26,10 +26,13 @@ function AuthInitializer({ children }) {
       try {
         const response = await getUserProfile()
         dispatch(setUser(response.user))
-      } catch {
-        localStorage.removeItem('token')
-        dispatch(clearAuth())
-        queryClient.clear()
+      } catch (requestError) {
+        const status = requestError?.response?.status
+        if (status === 401 || status === 403) {
+          localStorage.removeItem('token')
+          dispatch(clearAuth())
+          queryClient.clear()
+        }
       } finally {
         dispatch(setAuthChecked())
       }

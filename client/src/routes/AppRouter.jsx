@@ -1,5 +1,5 @@
 
-import { Routes, Route } from 'react-router-dom'
+import { Navigate, Routes, Route } from 'react-router-dom'
 
 import LandingPage from '../pages/public/LandingPage'
 import LoginPage from '../pages/public/LoginPage'
@@ -81,7 +81,6 @@ function AppRouter() {
           <Route path="addresses" element={<CustomerAddresses />} />
           <Route path="change-password" element={<CustomerChangePassword />} />
           <Route path="logout" element={<CustomerLogout />} />
-          <Route path="..." element={<CustomerProductDetails />} />
         </Route>
       </Route>
 
@@ -139,6 +138,8 @@ function AppRouter() {
           <Route path="logout" element={<AdminLogout />} />
         </Route>
       </Route>
+
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
 }
